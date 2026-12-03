@@ -1,0 +1,70 @@
+.clc {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  column-gap: 12mm; /* 左栏联系方式和右栏正文之间的距离 */
+}
+
+.clc-contacts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.clc-contacts li {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  margin-bottom: 2mm;
+  overflow-wrap: anywhere; /* 长网址可以在任意位置换行 */
+}
+.clc-icon {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 7mm;
+  height: 7mm;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+}
+.clc-icon svg {
+  width: 4mm;
+  height: 4mm;
+  stroke-width: 2.4;
+}
+
+.clc-header {
+  display: flex;
+  align-items: center;
+  gap: 6mm;
+  margin-bottom: 8mm;
+}
+.clc-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32mm;
+  height: 32mm;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 2.6em;
+  font-style: italic;
+}
+.clc-name {
+  margin: 0;
+  font-size: 3em;
+  font-weight: normal;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.clc-tagline {
+  margin: 2mm 0 0;
+  font-size: 0.85em;
+  color: var(--accent);
+}
+
+.clc-body p {
+  margin: 0 0 var(--gap);
+  text-align: justify;
+  white-space: pre-line; /* 段内单个换行也保留，方便写落款 */
+}

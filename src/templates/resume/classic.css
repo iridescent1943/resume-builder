@@ -1,0 +1,154 @@
+/*
+ * Resume · Classic
+ * - 顶部通栏色块：用负 margin 抵消纸张边距，铺满整页宽度和第一页顶部
+ * - 左侧竖线时间轴：区块标题是大菱形图标，条目是小菱形
+ */
+.rc {
+  --rail-x: 5mm; /* 竖线距内容左边缘的位置 */
+  --indent: 15mm; /* 正文缩进 */
+  --line: #d9d9d9;
+}
+
+/* ---------- 页眉 ---------- */
+.rc-header {
+  margin: calc(-1 * var(--margin-y)) calc(-1 * var(--margin-x)) 0;
+  padding: calc(var(--margin-y) + 2mm) var(--margin-x) 7mm;
+  background: var(--accent);
+  color: #fff;
+}
+.rc-header h1 {
+  margin: 0;
+  font-size: 3.4em;
+  font-weight: 800;
+  line-height: 1.05;
+}
+.rc-link {
+  margin-top: 1mm;
+  font-size: 1.45em;
+}
+.rc-contact {
+  margin: 3mm 0 0;
+  font-size: 1.15em;
+}
+.rc-contact div {
+  display: flex;
+  gap: 2mm;
+  margin-bottom: 0.6mm;
+}
+.rc-contact dt {
+  font-weight: 700;
+}
+.rc-contact dd {
+  margin: 0;
+}
+
+@media print {
+  /* 打印时第一页顶部本来就没有边距（@page :first），不需要再往上拉 */
+  .rc-header {
+    margin-top: 0;
+  }
+}
+
+/* ---------- 时间轴 ---------- */
+.rc-body {
+  padding: 4mm 0 2mm var(--indent);
+  /* 竖线用背景画，跨页时会自然延续 */
+  background: linear-gradient(var(--line), var(--line)) no-repeat
+    calc(var(--rail-x) - 0.25mm) 0 / 0.5mm 100%;
+}
+
+.rc-section {
+  margin-top: var(--gap);
+}
+.rc-section:first-child {
+  margin-top: 0;
+}
+
+.rc-section h2 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 11mm;
+  margin: 0 0 2mm;
+  font-size: 1.75em;
+  font-weight: 700;
+  color: var(--accent);
+  break-after: avoid; /* 标题不要单独留在上一页底部 */
+}
+
+/* 大菱形图标：旋转 45° 的正方形，里面的图标再转回来 */
+.rc-icon {
+  --size: 7.8mm;
+  position: absolute;
+  left: calc(var(--rail-x) - var(--indent) - var(--size) / 2);
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  background: var(--accent);
+  transform: translateY(-50%) rotate(45deg);
+}
+.rc-icon svg {
+  width: 4.8mm;
+  height: 4.8mm;
+  color: #fff;
+  transform: rotate(-45deg);
+}
+
+/* 小菱形：列表条目、经历条目、段落前面 */
+.rc-marker {
+  position: relative;
+}
+.rc-marker::before {
+  --size: 2.8mm;
+  content: '';
+  position: absolute;
+  left: calc(var(--rail-x) - var(--indent) - var(--size) / 2);
+  /* 对齐第一行文字的中线 */
+  top: calc(var(--line-height) * 0.5em - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
+.rc-text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.rc-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rc-list li {
+  margin-bottom: 1.2mm;
+  font-size: 1.1em;
+}
+
+/* ---------- 经历 ---------- */
+.rc-entry {
+  display: grid;
+  grid-template-columns: 26mm 1fr;
+  gap: 4mm;
+  margin-bottom: calc(var(--gap) * 0.9);
+  break-inside: avoid; /* 一段经历尽量不被分页切开 */
+}
+.rc-date {
+  font-weight: 700;
+}
+.rc-entry-title {
+  font-weight: 700;
+  font-size: 1.1em;
+}
+.rc-entry-sub {
+  font-style: italic;
+  color: #555;
+}
+.rc-entry ul {
+  margin: 1mm 0 0;
+  padding-left: 4mm;
+  list-style-type: '– ';
+}

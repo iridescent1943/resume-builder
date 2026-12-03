@@ -1,0 +1,1065 @@
+/* ========== 编辑器界面 ========== */
+:root {
+  /* 编辑器界面自己的高亮色（logo 里的 "it"、选中的按钮/标签等），和简历主题色无关。
+     明亮积极的绿色；白字放在上面仍然清楚 */
+  --ui-accent: #16a34a;
+  --ui-accent-hover: #15803d;
+  accent-color: var(--ui-accent); /* 滑块、复选框等原生控件也用同一个绿色 */
+}
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  /* 编辑器界面字体：Nunito 圆头无衬线，柔和好读（在 index.html 引入）。
+     简历/信件预览不受影响，它们用 .page 上设置的字体 */
+  font-family: Nunito, system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  color: #1f2937;
+  background: #fff; /* 正文区纯白，和顶栏的浅灰形成层次 */
+}
+button {
+  font: inherit;
+  color: inherit; /* 所有按钮统一用页面文字颜色，而不是浏览器默认的纯黑 */
+  cursor: pointer;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+button:hover {
+  background: #f3f4f6;
+}
+button.primary {
+  background: var(--ui-accent);
+  color: #fff;
+  border-color: var(--ui-accent);
+}
+button.primary:hover {
+  background: var(--ui-accent-hover);
+  border-color: var(--ui-accent-hover);
+}
+input,
+select,
+textarea {
+  font: inherit;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+}
+textarea {
+  resize: vertical;
+}
+
+/* 主布局：顶栏 + 左侧编辑 + 右侧预览 + 底栏 */
+.layout {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+/* 主要内容的最大宽度：顶栏、底栏里的内容和中间工作区都按它居中 */
+:root {
+  --content-width: 1200px; /* 顶栏、正文、底栏的内容都按这个宽度居中对齐 */
+  /* 内容两侧的留白宽度（窄屏时至少 20px） */
+  --gutter: max(20px, (100vw - var(--content-width)) / 2);
+  /* 编辑栏宽度：340–380px，屏幕窄时自动收窄 */
+  --sidebar-w: clamp(340px, 28vw, 380px);
+  --sidebar-pad: 12px; /* 编辑栏内边距 */
+  --preview-pad: 24px; /* 预览区内边距 */
+}
+.bar-inner {
+  /* 和 .workspace 同宽，左右边缘对齐；窄屏时两边各留 20px */
+  width: min(var(--content-width), 100% - 40px);
+  margin: 0 auto;
+}
+.workspace {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  /* 左侧留白 | 编辑栏（340–380px，窄屏自动收窄）| 预览区一直延伸到窗口右边缘，
+     这样预览的滚动条在窗口最右边；预览区再用右内边距把 A4 纸推回和顶栏对齐 */
+  grid-template-columns: var(--gutter) var(--sidebar-w) 1fr;
+}
+.workspace > .sidebar {
+  grid-column: 2;
+}
+.workspace > .preview-area {
+  grid-column: 3;
+}
+.topbar {
+  /* 纯白、不画底线，只用柔和的阴影和下面分开；横向铺满整个窗口 */
+  position: relative;
+  /* 层级要高于下面固定在顶部的 Content/Style 标签栏和 Preview 标题行（它们有白色背景），
+     否则顶栏的阴影会被它们盖住 */
+  z-index: 10;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(15 23 42 / 0.07);
+}
+.topbar .bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+  /* 按看得见的内容对齐：logo 对齐编辑栏里的卡片，右边按钮对齐 A4 纸的右边缘 */
+  padding: 12px var(--preview-pad) 12px var(--sidebar-pad);
+}
+/* ---------- 顶栏像素小动画：小家伙跑步踩蘑菇 ---------- */
+.game-track {
+  flex: 1;
+  align-self: stretch;
+  position: relative;
+  overflow: hidden;
+  /* 上下撑满整个顶栏（抵消顶栏内边距），跳起来时不会被裁掉 */
+  margin: -12px 0 -12px 24px;
+  /* 右端渐隐，小家伙跑出去时慢慢消失 */
+  mask-image: linear-gradient(90deg, #000 94%, transparent);
+}
+.game-track .sprite {
+  position: absolute;
+  left: 0;
+  bottom: 13px;
+  line-height: 0;
+  will-change: transform;
+}
+.runner-sprite {
+  width: 20px;
+  height: 20px;
+}
+.runner-sprite .body { fill: var(--ui-accent); }
+.runner-sprite .eye { fill: #fff; }
+.runner-sprite .pupil { fill: #1e293b; }
+.shroom-sprite {
+  width: 16px;
+  height: 16px;
+}
+.shroom-sprite .cap { fill: #f87171; }
+.shroom-sprite .spot { fill: #fff; }
+.shroom-sprite .stem { fill: #d6c3a5; }
+.game-track .pop {
+  position: absolute;
+  bottom: 30px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--ui-accent);
+  animation: pop-up 0.8s ease-out forwards;
+}
+/* 像素对白框：参考老式像素游戏，浅绿色实心块 + 阶梯状圆角，没有描边；
+   底色画在 ::before 上再按像素阶梯裁角，这样尾巴不会被一起裁掉 */
+.bubble {
+  --bubble-bg: #f0fdf4; /* 和选中的 Content / Style、页数标记同一种浅绿 */
+  position: absolute;
+  left: calc(100% + 14px);
+  bottom: 2px;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  color: #475569;
+  font-family: 'Pixelify Sans', monospace;
+  font-weight: 500;
+  font-size: 16px; /* 像素字体用 8 的倍数最清晰 */
+  line-height: 16px;
+  white-space: nowrap;
+  transform-origin: left bottom;
+  animation: bubble-in 0.24s steps(3) both;
+}
+.bubble::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--bubble-bg);
+  /* 四个角各切掉两级 3px 的台阶，像素风的“圆角” */
+  clip-path: polygon(
+    0 6px, 3px 6px, 3px 3px, 6px 3px, 6px 0,
+    calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px,
+    100% calc(100% - 6px), calc(100% - 3px) calc(100% - 6px), calc(100% - 3px) calc(100% - 3px),
+    calc(100% - 6px) calc(100% - 3px), calc(100% - 6px) 100%,
+    6px 100%, 6px calc(100% - 3px), 3px calc(100% - 3px), 3px calc(100% - 6px), 0 calc(100% - 6px)
+  );
+}
+.bubble.closing {
+  animation: bubble-out 0.3s steps(3) both;
+}
+.bubble .untyped {
+  visibility: hidden;
+}
+.bubble-heart {
+  width: 14px; /* 每个像素格 2px */
+  height: 12px;
+  fill: #f87171; /* 和蘑菇伞盖同色 */
+  visibility: hidden;
+}
+.bubble-heart.beating {
+  visibility: visible;
+  animation: heartbeat 1.1s ease-in-out infinite;
+}
+.bubble-heart .shine {
+  fill: #fecaca;
+}
+.bubble-tail {
+  position: absolute;
+  right: 100%;
+  bottom: 6px;
+  width: 9px;
+  height: 9px;
+  fill: var(--bubble-bg);
+}
+@keyframes bubble-in {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes bubble-out {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.4); opacity: 0; }
+}
+/* 心跳：大一下、小一下，再停一拍 */
+@keyframes heartbeat {
+  0%, 60%, 100% { transform: scale(1); }
+  15% { transform: scale(1.25); }
+  30% { transform: scale(1.05); }
+  45% { transform: scale(1.18); }
+}
+/* 说完话：小家伙慢慢变淡消失，不闪烁 */
+.game-track .sprite.leaving {
+  animation: fade-out 0.9s ease-out forwards;
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble,
+  .bubble-heart.beating {
+    animation: none;
+  }
+}
+@keyframes pop-up {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-14px); opacity: 0; }
+}
+
+.brand {
+  margin: 0 8px 0 0;
+  /* Logo：Nunito 最粗字重，全小写、单词连写，圆头笔画和界面风格一致 */
+  font-family: Nunito, system-ui, sans-serif;
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: #1e293b;
+}
+.brand-accent {
+  color: var(--ui-accent);
+}
+/* 顶栏按钮和 Content / Style 标签统一用半粗（Nunito 600）：比常规饱满，又不会像粗体那么浓 */
+.doc-tabs button,
+.topbar-actions button,
+.side-tabs button {
+  font-weight: 600;
+}
+/* 工具栏：顶栏下面一行，分栏和下面的 .workspace 完全一样（左留白 | 编辑栏 | 预览区），
+   左格放文档切换、右格放导入导出/下载 */
+.toolbar {
+  display: grid;
+  grid-template-columns: var(--gutter) var(--sidebar-w) 1fr;
+  padding: 16px 0 4px;
+}
+.toolbar-left,
+.toolbar-right {
+  /* 和编辑栏、预览区一样预留滚动条的位置（这里不会真的滚动），
+     这样在一直显示滚动条的浏览器里，宽度也和下面完全一致 */
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+}
+.toolbar-left {
+  grid-column: 2;
+  padding: 0 var(--sidebar-pad);
+  border-right: 1px solid transparent; /* 对应编辑栏右边 1px 的分隔线 */
+}
+.toolbar-right {
+  grid-column: 3;
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 calc(var(--preview-pad) + var(--gutter)) 0 var(--preview-pad);
+}
+/* 右上角操作按钮：比左边标签矮（34px），上下居中，文字和 RESUME / COVER LETTER 在同一水平线 */
+.topbar-actions {
+  margin-left: auto; /* 推到顶栏最右边 */
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.topbar-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+}
+/* Export / Import JSON：次要操作，无边框，灰色文字（和未选中的 COVER LETTER 一样），悬停出现浅灰底 */
+.topbar-actions .ghost-btn {
+  border-color: transparent;
+  background: none;
+  color: #6b7280;
+}
+.topbar-actions .ghost-btn:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+.topbar-actions .primary {
+  margin-left: 6px;
+}
+/* ---------- 两种切换样式，可以互换使用 ----------
+   tabs-line：标签页样式，灰色底线 + 选中的绿色文字和下划线
+   tabs-pill：胶囊按钮样式，选中的一半填绿色
+   现在 Resume / Cover Letter 用 tabs-line，Content / Style 用 tabs-pill；
+   想换回来只需在 App.tsx 里对调这两个类名 */
+.tabs-line {
+  display: flex;
+  border-bottom: 1px solid #e5e7eb;
+}
+.tabs-line button {
+  flex: 1;
+  padding: 14px 0 11px;
+  margin-bottom: -1px; /* 下划线压在灰色底线上 */
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: #6b7280;
+}
+/* Resume / Cover Letter 全部大写，略加字距更易读 */
+.doc-tabs button {
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tabs-line button:hover {
+  color: #111827;
+  background: #f8f9fb;
+}
+.tabs-line button.active {
+  color: var(--ui-accent);
+  border-bottom-color: var(--ui-accent);
+}
+/* Content / Style：无外框，选中的是浅绿底 + 绿字 + 浅绿细边，层级低于上面的标签页 */
+.tabs-pill {
+  display: grid;
+  grid-template-columns: 1fr 1fr; /* 两边等宽 */
+  gap: 4px;
+}
+.tabs-pill button {
+  padding: 6px 0;
+  border: none;
+  border-radius: 6px; /* 和其他按钮（如 Download PDF）一致 */
+  background: none;
+  color: #6b7280;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.tabs-pill button:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+.tabs-pill button.active {
+  background: #f0fdf4;
+  color: var(--ui-accent);
+  box-shadow: inset 0 0 0 1px #bbf7d0;
+}
+
+/* Content / Style 的外层：滚动时固定在编辑栏顶部，白色背景挡住滚过去的内容 */
+.side-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 12px 0;
+  background: #fff;
+}
+/* 模版卡片：上面是整页缩略图，下面是名字（普通文字颜色）；选中时绿色边框 */
+.template-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 5px 6px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: #4b5563;
+}
+.template-card:hover {
+  background: #fff;
+  border-color: #cbd5e1;
+}
+.template-card.active {
+  border-color: var(--ui-accent);
+  box-shadow: 0 0 0 1px var(--ui-accent);
+}
+.template-name {
+  font-weight: 600;
+  font-size: 11px;
+}
+.template-current-tag {
+  font-style: normal;
+  font-weight: 400;
+  color: #9ca3af;
+}
+/* 选择模版弹窗：宽度跟着里面的预览图走，多个模版并排、放不下就换行 */
+.modal.template-modal {
+  width: fit-content;
+  max-width: calc(100vw - 48px);
+}
+.template-modal .template-grid {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.template-modal .template-card {
+  padding: 8px 8px 10px;
+  gap: 8px;
+}
+.template-modal .template-thumb {
+  box-shadow: 0 0 0 1px #e5e7eb, 0 6px 20px rgb(15 23 42 / 0.08);
+}
+
+/* 缩略图框：宽高在组件里按 A4 比例（210 × 297）设置，里面一整页按比例缩小 */
+.template-thumb {
+  flex: none;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #e5e7eb;
+  pointer-events: none; /* 缩略图只是看的，点击算在卡片上 */
+}
+.template-thumb-page {
+  min-height: 297mm;
+  box-shadow: none;
+  text-align: left; /* 放在按钮里会继承居中，这里还原成和正式预览一样 */
+  white-space: normal;
+}
+
+.sidebar {
+  display: flex; /* 竖向排列，让 Cover Letter 的输入框能填满剩余高度 */
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 0 var(--sidebar-pad) var(--sidebar-pad);
+  /* 和正文同为白色，只用一条细线和右边的预览分开 */
+  border-right: 1px solid #eef0f3;
+}
+/* 编辑栏、预览区不管有没有滚动条都留出位置：Content 需要滚动、Style 不需要，
+   不留位置的话切换时滚动条出现/消失会让内容左右抖动；
+   工具栏也预留同样的位置，所以上下宽度始终对齐 */
+.sidebar,
+.preview-area {
+  scrollbar-gutter: stable;
+}
+/* 滚动条统一样式（编辑栏、预览区、Cover Letter 输入框）：细、淡银灰色，
+   悬停、拖动时只比平时深一点点，不会变黑 */
+.sidebar,
+.preview-area,
+.letter-input {
+  scrollbar-width: thin;
+  scrollbar-color: #dcdfe4 transparent; /* Chrome / Edge / Firefox */
+}
+.sidebar:hover,
+.preview-area:hover,
+.letter-input:hover {
+  scrollbar-color: #cdd1d7 transparent;
+}
+/* Safari 等旧版 WebKit */
+.sidebar::-webkit-scrollbar,
+.preview-area::-webkit-scrollbar,
+.letter-input::-webkit-scrollbar {
+  width: 8px;
+}
+.sidebar::-webkit-scrollbar-track,
+.preview-area::-webkit-scrollbar-track,
+.letter-input::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar::-webkit-scrollbar-thumb,
+.preview-area::-webkit-scrollbar-thumb,
+.letter-input::-webkit-scrollbar-thumb {
+  background: #dcdfe4;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.sidebar::-webkit-scrollbar-thumb:hover,
+.preview-area::-webkit-scrollbar-thumb:hover,
+.letter-input::-webkit-scrollbar-thumb:hover {
+  background-color: #cdd1d7;
+}
+.sidebar::-webkit-scrollbar-thumb:active,
+.preview-area::-webkit-scrollbar-thumb:active,
+.letter-input::-webkit-scrollbar-thumb:active {
+  background-color: #c3c7ce; /* 拖动时 */
+}
+/* 预览区：A4 纸本身比窗口高，所以总会有滚动条；平时把它藏起来（位置仍保留，不会抖动），
+   鼠标移到预览区上时才显示，用滚轮/触控板照样能滚动 */
+.preview-area {
+  scrollbar-color: transparent transparent;
+}
+.preview-area:hover {
+  scrollbar-color: #dcdfe4 transparent;
+}
+.preview-area::-webkit-scrollbar-thumb {
+  background-color: transparent;
+}
+.preview-area:hover::-webkit-scrollbar-thumb {
+  background-color: #dcdfe4;
+}
+.panel h3 {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+/* Style 面板：各组之间、每个设置项之间留得宽松一些 */
+.style-panel h3 {
+  margin: 20px 0 10px;
+}
+.style-panel h3:first-child {
+  margin-top: 6px;
+}
+.style-panel .field {
+  margin-bottom: 12px;
+}
+/* Cover Letter：Letter 标题旁边一支笔，侧栏里只显示信件开头几行，点开弹窗编辑 */
+.group-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.group-head .group-title {
+  margin: 0;
+}
+.letter-snippet {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  white-space: pre-line;
+  line-height: 1.5;
+  color: #6b7280;
+  cursor: pointer;
+}
+.letter-snippet:hover {
+  color: #374151;
+}
+.letter-snippet.empty {
+  color: #9ca3af;
+}
+.modal.letter-modal {
+  width: min(720px, 100vw - 48px);
+}
+.letter-input {
+  display: block;
+  width: 100%;
+  height: min(60vh, 560px);
+  resize: none;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+.card {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 10px;
+}
+/* Personal info、Sections 这一级：没有边框，只有一个标题，内容直接排在下面 */
+.group {
+  margin-bottom: 18px;
+}
+.group-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1f2937;
+}
+.card > summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.card[open] > summary {
+  margin-bottom: 8px;
+}
+/* 折叠指示：最左边一个向右的小箭头，展开后转成向下；用和其他图标一样的 Lucide chevron 线条 */
+.card > summary {
+  list-style: none;
+}
+.card > summary::-webkit-details-marker {
+  display: none;
+}
+.card > summary::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: -2px;
+  background: #9ca3af;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  transition: transform 0.2s;
+}
+.card[open] > summary::before {
+  transform: rotate(90deg);
+}
+.card > summary:hover::before {
+  background: #4b5563;
+}
+.hidden-section {
+  opacity: 0.5;
+}
+.section-title {
+  flex: 1;
+}
+.kind-badge {
+  font-size: 11px;
+  font-weight: normal;
+  color: #6b7280;
+}
+.section-actions,
+.item-actions {
+  display: flex;
+  gap: 2px;
+}
+/* 区块和条目的操作按钮：Lucide 线条图标，无边框，灰色，悬停出现浅灰底 */
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #6b7280;
+}
+.icon-btn:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+.icon-btn.danger:hover {
+  background: #fef2f2;
+  color: #dc2626;
+}
+.field {
+  display: block;
+  margin-bottom: 8px;
+}
+.field > span {
+  display: block;
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 2px;
+}
+.range-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+/* 滑块：浅灰轨道（#e5e7eb）+ 灰色拖柄（#9ca3af）：
+   拖柄比轨道深一档，看得清位置又很柔和；悬停时再深一档 */
+.range-row input[type='range'] {
+  appearance: none;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: #e5e7eb;
+  cursor: pointer;
+}
+.range-row input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #9ca3af;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px #d1d5db, 0 1px 3px rgb(15 23 42 / 0.15);
+}
+.range-row input[type='range']::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #9ca3af;
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 1px #d1d5db, 0 1px 3px rgb(15 23 42 / 0.15);
+}
+.range-row input[type='range']:hover::-webkit-slider-thumb {
+  background: #6b7280;
+}
+.range-row input[type='number'] {
+  width: 70px;
+}
+.item {
+  display: flex;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px dashed #e5e7eb;
+}
+.item-fields {
+  flex: 1;
+}
+.item-actions {
+  flex-direction: column;
+}
+/* 文字按钮（Add section / Add item / Add entry / Reset style）：
+   不要边框、不要色块，靠图标 + 绿色半粗体文字显眼；
+   悬停时出现和划过 RESUME / COVER LETTER 一样的浅灰底。
+   左边往外挪 8px，让图标和上面的内容左对齐 */
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: -8px;
+  padding: 6px 8px;
+  border: none;
+  background: none;
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+.text-btn:hover {
+  background: #f8f9fb;
+  color: var(--ui-accent-hover);
+}
+/* 恢复类的文字按钮（Reset style）：用主题色预设里的橙色，悬停时只加浅灰底、不再换一个深橙色 */
+.text-btn.warn,
+.text-btn.warn:hover {
+  color: #ea580c;
+}
+/* 条目最后一个输入框不留底部间距，Add item / Add entry 紧跟在条目下面 */
+.item-fields > .field:last-child {
+  margin-bottom: 0;
+}
+.item-fields textarea {
+  display: block;
+}
+.item + .text-btn {
+  margin-top: -4px;
+}
+
+/* ---------- 自定义下拉框（components/Select.tsx） ---------- */
+.field.select {
+  position: relative;
+}
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  text-align: left;
+  background: #fff;
+}
+.select-trigger:hover {
+  background: #fff;
+  border-color: #9ca3af;
+}
+.select-trigger.open {
+  border-color: var(--ui-accent);
+}
+.select-arrow {
+  flex: none;
+  color: #6b7280;
+  transition: transform 0.15s;
+}
+.select-trigger.open .select-arrow {
+  transform: rotate(180deg);
+}
+/* 列表：紧贴在输入框正下方展开，和输入框同宽 */
+.select-list {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  right: 0;
+  top: 100%;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.12);
+  scrollbar-width: thin;
+  scrollbar-color: #dcdfe4 transparent;
+}
+.select-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+/* 高亮（鼠标悬停 / 键盘移到）用浅绿底 + 绿字，和选中的 Content 标签一致 */
+.select-list li.active {
+  background: #f0fdf4;
+  color: var(--ui-accent);
+}
+.select-check {
+  flex: none;
+  color: var(--ui-accent);
+}
+
+/* 弹窗：居中白色卡片，背后半透明遮罩 */
+.modal {
+  overflow: visible; /* 下拉列表可以超出弹窗边缘，不被裁掉 */
+  width: min(440px, 100vw - 32px);
+  padding: 0;
+  border: none;
+  border-radius: 10px;
+  box-shadow: 0 20px 50px rgb(15 23 42 / 0.2);
+  color: inherit;
+}
+.modal::backdrop {
+  background: rgb(15 23 42 / 0.35);
+}
+.modal-body {
+  padding: 20px;
+}
+.modal-body h2 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+.icon-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.icon-picker button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.icon-picker button.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+.icon-hint {
+  font-style: normal;
+  color: #9ca3af;
+}
+.template-grid {
+  display: flex;
+  gap: 8px;
+}
+.color-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  padding: 0;
+  border: none;
+}
+/* 选中的颜色：外圈用这个颜色本身，并带一点同色的柔光（--swatch 在组件里设置） */
+.swatch.active {
+  outline: 2px solid var(--swatch);
+  outline-offset: 2px;
+  box-shadow: 0 0 10px 4px color-mix(in srgb, var(--swatch) 45%, transparent);
+}
+.color-picker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  /* 彩虹用饱和度和旁边色块相近的颜色：浅黄、浅绿会和白底融在一起，圆点边缘发虚，看起来比其他色块小 */
+  background: conic-gradient(#e11d48, #ea580c, #d97706, #16a34a, #0891b2, #2563eb, #7c3aed, #db2777, #e11d48);
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.08); /* 一圈极淡的描边，让圆的边缘清晰 */
+}
+/* 选了自定义颜色：彩虹圈中间放一个该颜色的小圆点，带白边 */
+.color-picker-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+}
+/* 原生取色器盖在圆点上但完全透明，点圆点就会打开系统取色器 */
+.color-picker input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}
+.reset-style-btn {
+  margin-top: 0;
+}
+
+/* ========== 预览 ========== */
+.preview-area {
+  overflow: auto;
+  padding: 0 var(--preview-pad) var(--preview-pad);
+  /* 预览区延伸到窗口最右边（滚动条在最右），用右内边距把 A4 纸推回和顶栏右边对齐 */
+  padding-right: calc(var(--preview-pad) + var(--gutter));
+}
+.page-status {
+  /* 和左边的 Content / Style 栏一样：紧贴顶部、同一高度（上下 12px + 按钮 29px），
+     文字垂直居中，和 Content / Style 的文字在同一条水平线上；滚动时固定在顶部 */
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: calc(12px * 2 + 29px);
+  width: 210mm; /* 实际宽度由 Preview.tsx 按缩放比例设置 */
+  margin: 0 auto 12px;
+  background: #fff;
+  /* 左右各多盖 24px 白色：滚动时纸张两侧的阴影不会从标题行旁边露出来 */
+  box-shadow:
+    -24px 0 0 #fff,
+    24px 0 0 #fff;
+}
+.preview-title {
+  /* 颜色和未选中的 COVER LETTER 一样的灰色 */
+  font-weight: 600;
+  color: #6b7280;
+}
+/* 预览缩放：Fit / 50% / 75% / 100%，小号灰字，选中的和 Content / Style 一样浅绿底绿字 */
+.zoom-options {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+  margin-right: 10px;
+}
+.zoom-options button {
+  padding: 2px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 600;
+}
+.zoom-options button:hover {
+  background: #f8f9fb;
+}
+.zoom-options button.active {
+  background: #f0fdf4;
+  color: var(--ui-accent);
+}
+/* 页数小标签 */
+.page-count {
+  padding: 2px 10px;
+  border-radius: 999px;
+  /* 灰色文字（和未选中的 COVER LETTER 一样）+ 浅灰底 + 浅灰细边 */
+  background: #f9fafb;
+  color: #6b7280;
+  box-shadow: inset 0 0 0 1px #e5e7eb;
+  font-size: 12px;
+  font-weight: 600;
+}
+.page-count.warn {
+  background: #fef2f2;
+  color: #b91c1c;
+  box-shadow: inset 0 0 0 1px #fecaca;
+}
+
+/* A4 纸张：模版内容的所有排版都从这里的 CSS 变量继承 */
+.page {
+  position: relative;
+  width: 210mm;
+  margin: 0 auto;
+  padding: var(--margin-y) var(--margin-x);
+  background: #fff;
+  /* 白底上用细描边 + 柔和阴影勾出纸张；用 box-shadow 而不是 border，不改变纸张尺寸 */
+  box-shadow:
+    0 0 0 1px #e3e6ea,
+    0 6px 20px rgb(15 23 42 / 0.08);
+  font-family: var(--font);
+  font-size: var(--font-size);
+  line-height: var(--line-height);
+  color: #222;
+  /* 背景色（头像圆形等）也要打印出来 */
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.page-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed #f87171;
+  pointer-events: none;
+}
+.page-guide::after {
+  content: attr(data-label);
+  position: absolute;
+  right: 4px;
+  top: 2px;
+  font: 11px system-ui, sans-serif;
+  color: #f87171;
+}
+
+/* ========== 打印 / 导出 PDF ========== */
+@media print {
+  body {
+    background: #fff;
+  }
+  .app-chrome,
+  .page-guide {
+    display: none !important;
+  }
+  .layout,
+  .workspace {
+    display: block;
+    height: auto;
+    width: auto;
+    margin: 0;
+    padding: 0; /* 屏幕上正文和顶栏之间的留白不能带进 PDF，否则第一页顶部会多一条白边 */
+  }
+  .preview-area {
+    padding: 0 !important;
+    overflow: visible;
+  }
+  .page-frame {
+    zoom: 1 !important; /* 屏幕上的缩小只是预览，打印用原尺寸 */
+  }
+  .page {
+    width: auto;
+    min-height: 0 !important;
+    /* 上下边距改由 @page 控制（每页都有）；左右边距用 padding，
+       这样模版可以用负 margin 让色块铺满整页宽度 */
+    padding: 0 var(--margin-x);
+    box-shadow: none;
+  }
+}
