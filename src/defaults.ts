@@ -1,4 +1,5 @@
 import type {
+  BulletStyle,
   CoverLetterData,
   DocStyle,
   Entry,
@@ -11,7 +12,7 @@ import type {
 
 export const uid = () => Math.random().toString(36).slice(2, 10)
 
-export const FONT_OPTIONS: { label: string; value: string }[] = [
+export const FONT_OPTIONS = [
   { label: 'Montserrat', value: 'Montserrat, Arial, sans-serif' },
   { label: 'Open Sans', value: '"Open Sans", Arial, sans-serif' },
   { label: 'Lato', value: 'Lato, Arial, sans-serif' },
@@ -22,23 +23,52 @@ export const FONT_OPTIONS: { label: string; value: string }[] = [
   { label: 'Helvetica', value: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
   { label: 'Calibri', value: 'Calibri, Carlito, sans-serif' },
   { label: 'Verdana', value: 'Verdana, Geneva, sans-serif' },
-]
+] as const satisfies readonly { label: string; value: string }[]
+
+export type FontLabel = (typeof FONT_OPTIONS)[number]['label']
+
+/** 按字体名称取 CSS font-family，不依赖列表顺序（名称写错会在编译时报错） */
+export const fontFamily = (label: FontLabel): string => FONT_OPTIONS.find((f) => f.label === label)!.value
 
 // 第一个是默认颜色：和界面里选中状态一样的绿色
 export const COLOR_PRESETS = ['#16a34a', '#2563eb', '#334155', '#7c3aed', '#db2777', '#ea580c']
 
-export const defaultProfile: Profile = {
+/**
+ * 必填的个人信息：默认留空，输入框里显示占位文字；
+ * 没填时预览 / 打印也用占位文字顶上（见 withPlaceholders），简历上不会空一块
+ */
+export const PROFILE_PLACEHOLDERS = {
   name: 'Full Name',
-  tagline: 'Personal motto',
-  location: 'City, Postcode',
+  location: 'City, Country',
   phone: '000 000 0000',
   email: 'just@example.com',
+  // 下面三个是选填项：编辑区照样显示灰色占位文字，但预览里不补（withPlaceholders 不处理），没填就不出现
+  jobTitle: 'Job Title',
+  tagline: 'Personal motto',
   website: 'https://github.com/username',
+} satisfies Partial<Profile>
+
+export const withPlaceholders = (p: Profile): Profile => ({
+  ...p,
+  name: (p.name ?? '').trim() || PROFILE_PLACEHOLDERS.name,
+  location: (p.location ?? '').trim() || PROFILE_PLACEHOLDERS.location,
+  phone: (p.phone ?? '').trim() || PROFILE_PLACEHOLDERS.phone,
+  email: (p.email ?? '').trim() || PROFILE_PLACEHOLDERS.email,
+})
+
+export const defaultProfile: Profile = {
+  name: '',
+  tagline: '',
+  jobTitle: '',
+  location: '',
+  phone: '',
+  email: '',
+  website: '',
 }
 
 export const defaultCoverLetterStyle: DocStyle = {
   color: COLOR_PRESETS[0],
-  fontFamily: FONT_OPTIONS[5].value, // Garamond
+  fontFamily: fontFamily('Times New Roman'),
   fontSize: 11,
   lineHeight: 1.2,
   paragraphSpacing: 6,
@@ -48,7 +78,7 @@ export const defaultCoverLetterStyle: DocStyle = {
 
 export const defaultResumeStyle: DocStyle = {
   color: COLOR_PRESETS[0],
-  fontFamily: FONT_OPTIONS[5].value, // Garamond
+  fontFamily: fontFamily('Times New Roman'),
   fontSize: 10,
   lineHeight: 1.35,
   paragraphSpacing: 10,
@@ -65,11 +95,96 @@ export const newListItem = (): ListItem => ({ id: uid(), label: '', text: '' })
 
 export const newEntry = (): Entry => ({
   id: uid(),
-  date: '',
+  start: '',
+  end: '',
   title: '',
   subtitle: '',
   details: '',
 })
+
+/**
+ * 经历 Details 可选的要点符号（Content 里的 bullet 菜单、模版都从这里读）；symbol 为空 = 不加符号。
+ * 默认不加符号（None 排第一个）：没选过的条目在编辑区和预览里都是 None
+ */
+export const BULLETS: { value: BulletStyle; symbol: string; label: string }[] = [
+  { value: 'none', symbol: '', label: 'None' },
+  { value: 'dot', symbol: '•', label: 'Dot' },
+  { value: 'circle', symbol: '◦', label: 'Circle' },
+  { value: 'square', symbol: '▪', label: 'Square' },
+  { value: 'dash', symbol: '-', label: 'Dash' }, // 普通连字符：比 en dash（–）短，所有字体都有
+  { value: 'triangle', symbol: '▸', label: 'Triangle' },
+  { value: 'arrow', symbol: '→', label: 'Arrow' },
+  { value: 'check', symbol: '✓', label: 'Check' },
+]
+
+export const bulletSymbol = (b: BulletStyle | undefined) => BULLETS.find((x) => x.value === b)?.symbol ?? ''
+
+/** 模版里每个条目的 CSS 变量：--bullet 用作 list-style-type 或 ::before 的 content；没有符号时不留缩进 */
+export const bulletVars = (b: BulletStyle | undefined) => {
+  const sym = bulletSymbol(b)
+  return { '--bullet': sym ? `"${sym} "` : 'none', '--bullet-indent': sym ? '4mm' : '0' } as Record<string, string>
+}
+
+/**
+ * 要点符号的设置位置改过两次：整份简历一个（resume.style.bullet）→ 每个区块一个（section.bullet）→ 每个条目一个（entry.bullet）。
+ * 旧设置一层层往下复制到还没设置过的条目上，然后删掉旧字段。存储迁移和导入 JSON 都用，重复执行不会出错
+ */
+export function moveBulletToEntries(resume: { style?: object; data?: ResumeData } | undefined) {
+  const style = resume?.style as { bullet?: BulletStyle } | undefined
+  for (const sec of resume?.data?.sections ?? []) {
+    const b = sec.bullet ?? style?.bullet
+    if (b) for (const e of sec.entries ?? []) e.bullet ??= b
+    delete sec.bullet
+  }
+  if (style) delete style.bullet
+}
+
+/**
+ * 旧数据只有一个 date 字段（如 “2019 – 2022”），拆成 start / end。
+ * 优先按长短破折号拆；其次是两边带空格的 “ - ” 或 “ to ”；再其次是年份后紧跟的连字符（2019-2022）。
+ * 不拆 2023-05 这种年月里的连字符；拆不开就整段当开始时间
+ */
+export function splitDate(date: string): { start: string; end: string } {
+  const m =
+    date.match(/^(.*?)\s*[–—]\s*(.*)$/) ??
+    date.match(/^(.*?)\s+(?:-|to)\s+(.*)$/i) ??
+    date.match(/^(.*\d{4})-(\d{4}.*|[a-z].*)$/i) // 2019-2022、Jan 2020-Mar 2021
+  return m ? { start: m[1].trim(), end: m[2].trim() } : { start: date.trim(), end: '' }
+}
+
+/**
+ * 经历 Details 拆成一条条要点：空一行 = 新的一条；
+ * 同一条里单独的换行保留为这条要点内的换行（模版里用 white-space: pre-line 显示）
+ */
+export const detailItems = (details: string) =>
+  details
+    .split(/\n\s*\n/)
+    .map((t) => t.trim())
+    .filter(Boolean)
+
+/**
+ * 把简历数据里旧格式的经历条目升级成新格式；存储迁移和导入 JSON 都用，重复执行也不会出错：
+ * - 时间：一个 date → start / end
+ * - Details：旧版每行一条，现在要空一行。只处理有换行、但还没有空行的内容，把换行改成空一行
+ */
+export function upgradeEntries(data: ResumeData | undefined) {
+  for (const sec of data?.sections ?? []) {
+    for (const e of (sec.entries ?? []) as (Entry & { date?: string })[]) {
+      if (e.start === undefined) Object.assign(e, splitDate(e.date ?? ''))
+      e.end ??= ''
+      delete e.date
+      const d = e.details ?? ''
+      if (d.includes('\n') && !/\n\s*\n/.test(d)) {
+        e.details = d
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+          .join('\n\n')
+      }
+    }
+  }
+  return data
+}
 
 export const newSection = (title: string, kind: SectionKind, icon = 'star'): ResumeSection => ({
   id: uid(),

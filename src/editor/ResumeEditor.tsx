@@ -1,17 +1,44 @@
-import { createElement, useRef, useState, type CSSProperties } from 'react'
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, type LucideIcon } from 'lucide-react'
+import { createElement, useEffect, useRef, useState, type CSSProperties } from 'react'
+import {
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core'
+import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { ArrowDown, ArrowUp, Eye, EyeOff, List, Plus, Trash2, type LucideIcon } from 'lucide-react'
 import { TextArea, TextInput } from '../components/fields'
+import ConfirmDialog from '../components/ConfirmDialog'
 import Select from '../components/Select'
-import { newEntry, newListItem, newSection } from '../defaults'
+import { BULLETS, newEntry, newListItem, newSection } from '../defaults'
 import { DEFAULT_ICON, ICON_OPTIONS, suggestIcon } from '../icons'
 import { useStore } from '../store'
-import type { ResumeSection, SectionKind } from '../types'
+import type { BulletStyle, ResumeSection, SectionKind } from '../types'
 import ProfileEditor from './ProfileEditor'
+import { SECTION_PLACEHOLDERS as PH, entryLabels } from '../sectionLabels'
 
 const KIND_LABEL: Record<SectionKind, string> = {
   text: 'Paragraph',
   list: 'Bullet list',
-  entries: 'Dated entries',
+  entries: 'Dated items',
+}
+
+const KIND_OPTIONS = (Object.keys(KIND_LABEL) as SectionKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))
+
+/**
+ * 切换区块类型：三种内容（text / items / entries）是分开存的，切换不会丢数据，切回来原样还在；
+ * 切到还没有内容的类型时补一条空白条目，方便直接填
+ */
+function kindPatch(s: ResumeSection, kind: SectionKind): Partial<ResumeSection> {
+  const p: Partial<ResumeSection> = { kind }
+  if (kind === 'list' && !s.items?.length) p.items = [newListItem()]
+  if (kind === 'entries' && !s.entries?.length) p.entries = [newEntry()]
+  return p
 }
 
 /** 数组中把第 i 项和 i+d 项交换 */
@@ -23,12 +50,98 @@ function move<T>(arr: T[], i: number, d: number): T[] {
   return next
 }
 
-function SectionContent({ section }: { section: ResumeSection }) {
-  const update = useStore((s) => s.updateSection)
-  const patch = (p: Partial<ResumeSection>) => update(section.id, p)
 
+/**
+ * Details 的要点符号选择（放在 Details 标签右边）：只有一个列表图标（和 Word / Google Docs 的项目符号按钮一样），
+ * 点开是常用符号菜单，当前用的那个高亮。
+ * 每个条目单独设置：只改正在编辑的这一条，不影响同一区块里的其他条目。
+ * 菜单用 position: fixed 按按钮位置摆放，不会被编辑弹窗的滚动区裁掉；下方放不下时往上弹
+ */
+function BulletPicker({ value, onChange }: { value: BulletStyle | undefined; onChange: (b: BulletStyle) => void }) {
+  const bullet = value ?? 'none'
+  // null = 菜单关着；否则是菜单的位置
+  const [pos, setPos] = useState<CSSProperties | null>(null)
+  const open = pos !== null
+  const rootRef = useRef<HTMLSpanElement>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+
+  const toggle = () => {
+    if (open) return setPos(null)
+    const r = btnRef.current?.getBoundingClientRect()
+    if (!r) return
+    const MENU_H = 330 // 菜单大致高度（提示 + 8 个选项）
+    const right = window.innerWidth - r.right
+    const below = window.innerHeight - r.bottom
+    setPos(below < MENU_H && r.top > below ? { right, bottom: window.innerHeight - r.top + 4 } : { right, top: r.bottom + 4 })
+  }
+
+  // 点菜单外面、按 Esc、或滚动 / 改窗口大小（菜单会和按钮错位）时关闭
+  useEffect(() => {
+    if (!open) return
+    const close = () => setPos(null)
+    const onDown = (e: MouseEvent) => !rootRef.current?.contains(e.target as Node) && close()
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (e.preventDefault(), close()) // 只关菜单，不关整个编辑弹窗
+    const onScroll = (e: Event) => !rootRef.current?.contains(e.target as Node) && close()
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey, true)
+    document.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('mousedown', onDown)
+      document.removeEventListener('keydown', onKey, true)
+      document.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [open])
+
+  const current = BULLETS.find((b) => b.value === bullet) ?? BULLETS[0]
+  return (
+    <span className="bullet-picker" ref={rootRef}>
+      <button
+        type="button"
+        className="bullet-picker-btn"
+        title="Bullet style"
+        aria-label={`Bullet style: ${current.label}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        ref={btnRef}
+        onClick={toggle}
+      >
+        <List size={15} />
+      </button>
+      {open && (
+        <div className="bullet-menu" role="menu" style={pos}>
+          <div className="bullet-menu-hint">Applies to this item</div>
+          {BULLETS.map((b) => (
+            <button
+              key={b.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={b.value === bullet}
+              className={b.value === bullet ? 'active' : ''}
+              onClick={() => {
+                onChange(b.value)
+                setPos(null)
+              }}
+            >
+              <span className="bullet-menu-symbol">{b.symbol}</span>
+              {b.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </span>
+  )
+}
+
+/** 区块里的具体内容（段落 / 列表项 / 经历条目）。改动通过 patch 交给外面（编辑弹窗里的草稿） */
+function SectionContent({ section, patch }: { section: ResumeSection; patch: (p: Partial<ResumeSection>) => void }) {
   if (section.kind === 'text') {
-    return <TextArea label="Text" rows={5} value={section.text} onChange={(text) => patch({ text })} />
+    return (
+      <>
+        <TextArea label="Details" className="details-input" placeholder={PH.paragraph} value={section.text} onChange={(text) => patch({ text })} />
+      </>
+    )
   }
 
   if (section.kind === 'list') {
@@ -38,24 +151,24 @@ function SectionContent({ section }: { section: ResumeSection }) {
         {items.map((it, i) => (
           <div className="item" key={it.id}>
             <div className="item-fields">
-              <TextInput label="Label (optional, bold)" value={it.label} onChange={(label) => patch({ items: items.map((x) => (x.id === it.id ? { ...x, label } : x)) })} />
-              <TextArea label="Text" rows={2} value={it.text} onChange={(text) => patch({ items: items.map((x) => (x.id === it.id ? { ...x, text } : x)) })} />
+              <TextInput label="Label (optional, bold)" placeholder={PH.itemLabel} value={it.label} onChange={(label) => patch({ items: items.map((x) => (x.id === it.id ? { ...x, label } : x)) })} />
+              <TextArea label="Details" className="details-input" placeholder={PH.itemText} value={it.text} onChange={(text) => patch({ items: items.map((x) => (x.id === it.id ? { ...x, text } : x)) })} />
             </div>
             <ItemActions
+              index={i}
+              count={items.length}
               onUp={() => patch({ items: move(items, i, -1) })}
               onDown={() => patch({ items: move(items, i, 1) })}
               onDelete={() => patch({ items: items.filter((x) => x.id !== it.id) })}
             />
           </div>
         ))}
-        <button className="text-btn" onClick={() => patch({ items: [...items, newListItem()] })}>
-          <Plus size={15} /> Add item
-        </button>
       </>
     )
   }
 
   const entries = section.entries
+  const labels = entryLabels(section)
   const setEntry = (id: string, p: Partial<(typeof entries)[number]>) =>
     patch({ entries: entries.map((x) => (x.id === id ? { ...x, ...p } : x)) })
   return (
@@ -63,39 +176,81 @@ function SectionContent({ section }: { section: ResumeSection }) {
       {entries.map((e, i) => (
         <div className="item" key={e.id}>
           <div className="item-fields">
-            <TextInput label="Date" value={e.date} placeholder="Apr 2024 – Now" onChange={(date) => setEntry(e.id, { date })} />
-            <TextInput label="Title" value={e.title} onChange={(title) => setEntry(e.id, { title })} />
-            <TextInput label="Subtitle" value={e.subtitle} placeholder="Organisation, City" onChange={(subtitle) => setEntry(e.id, { subtitle })} />
-            <TextArea label="Details (one bullet per line)" rows={4} value={e.details} onChange={(details) => setEntry(e.id, { details })} />
+            {/* 开始 / 结束并排两个输入框 */}
+            <div className="field-row">
+              <TextInput label="From" optional={labels.startOptional} value={e.start} placeholder={PH.start} onChange={(start) => setEntry(e.id, { start })} />
+              <TextInput label="To" value={e.end} placeholder={PH.end} onChange={(end) => setEntry(e.id, { end })} />
+            </div>
+            <TextInput label={labels.title} value={e.title} placeholder={labels.titlePh} onChange={(title) => setEntry(e.id, { title })} />
+            <TextInput label={labels.subtitle} value={e.subtitle} placeholder={labels.subtitlePh} onChange={(subtitle) => setEntry(e.id, { subtitle })} />
+            {/* 不用 <label> 包：里面有切换按钮，点按钮不应该跳到输入框 */}
+            <div className="field">
+              <div className="field-head">
+                <span>Details (blank line between items)</span>
+                <BulletPicker value={e.bullet} onChange={(bullet) => setEntry(e.id, { bullet })} />
+              </div>
+              <textarea
+                className="details-input"
+                rows={3}
+                aria-label="Details (blank line between items)"
+                placeholder={PH.itemText} // 和 Bullet list 的 Details 同一个占位文字
+                value={e.details}
+                onChange={(ev) => setEntry(e.id, { details: ev.target.value })}
+              />
+            </div>
           </div>
           <ItemActions
+            index={i}
+            count={entries.length}
             onUp={() => patch({ entries: move(entries, i, -1) })}
             onDown={() => patch({ entries: move(entries, i, 1) })}
             onDelete={() => patch({ entries: entries.filter((x) => x.id !== e.id) })}
           />
         </div>
       ))}
-      <button className="text-btn" onClick={() => patch({ entries: [...entries, newEntry()] })}>
-        <Plus size={15} /> Add entry
-      </button>
     </>
   )
 }
 
 /** 小图标按钮：和区块图标一样用 Lucide 线条图标，无边框，悬停时出现浅灰底 */
-function IconButton({ icon, title, onClick, danger }: { icon: LucideIcon; title: string; onClick: () => void; danger?: boolean }) {
+function IconButton({
+  icon,
+  title,
+  onClick,
+  danger,
+  disabled,
+}: {
+  icon: LucideIcon
+  title: string
+  onClick: () => void
+  danger?: boolean
+  /** 不能用时（如第一个不能再上移）变淡、不可点 */
+  disabled?: boolean
+}) {
   return (
-    <button type="button" className={`icon-btn${danger ? ' danger' : ''}`} title={title} aria-label={title} onClick={onClick}>
+    <button type="button" className={`icon-btn${danger ? ' danger' : ''}`} title={title} aria-label={title} onClick={onClick} disabled={disabled}>
       {createElement(icon, { size: 15, strokeWidth: 2 })}
     </button>
   )
 }
 
-function ItemActions({ onUp, onDown, onDelete }: { onUp: () => void; onDown: () => void; onDelete: () => void }) {
+function ItemActions({
+  index,
+  count,
+  onUp,
+  onDown,
+  onDelete,
+}: {
+  index: number
+  count: number
+  onUp: () => void
+  onDown: () => void
+  onDelete: () => void
+}) {
   return (
     <div className="item-actions">
-      <IconButton icon={ArrowUp} title="Move up" onClick={onUp} />
-      <IconButton icon={ArrowDown} title="Move down" onClick={onDown} />
+      <IconButton icon={ArrowUp} title="Move up" onClick={onUp} disabled={index === 0} />
+      <IconButton icon={ArrowDown} title="Move down" onClick={onDown} disabled={index === count - 1} />
       <IconButton icon={Trash2} title="Delete" onClick={onDelete} danger />
     </div>
   )
@@ -130,27 +285,176 @@ function IconPicker({ value, onChange, hint }: { value: string; onChange: (icon:
   )
 }
 
+/**
+ * 区块编辑弹窗：内容多的区块在侧栏里展开不方便，所以放进一个大弹窗里编辑。
+ * 和 Letter 弹窗一样改的是草稿：Save 才写进简历；Cancel、Esc、点遮罩空白处都放弃修改。
+ * 弹窗本身固定高度，中间内容区单独滚动，标题和底部按钮一直看得到
+ */
+function SectionEditDialog({ section, onClose }: { section: ResumeSection; onClose: () => void }) {
+  const update = useStore((st) => st.updateSection)
+  const ref = useRef<HTMLDialogElement>(null)
+  // 打开时把当前区块复制一份当草稿（每次打开都重新挂载这个组件，见外面的 key）
+  const [draft, setDraft] = useState(section)
+  const patch = (p: Partial<ResumeSection>) => setDraft((d) => ({ ...d, ...p }))
+
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+
+  const save = () => {
+    update(draft.id, draft)
+    onClose()
+  }
+
+  // Add item 放在底部按钮栏（段落类型没有）；加完把内容区滚到最下面，新条目马上看得到
+  const scrollRef = useRef<HTMLDivElement>(null)
+  const addItem = () => {
+    if (draft.kind === 'list') patch({ items: [...draft.items, newListItem()] })
+    else if (draft.kind === 'entries') patch({ entries: [...draft.entries, { ...newEntry(), bullet: draft.entries.at(-1)?.bullet }] })
+    requestAnimationFrame(() => scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }))
+  }
+
+  return (
+    <dialog
+      ref={ref}
+      className="modal section-modal"
+      aria-labelledby="section-modal-title"
+      onClose={onClose}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="section-modal-inner">
+        <h2 id="section-modal-title">Edit section</h2>
+        <div className="section-modal-scroll" ref={scrollRef}>
+          <div className="field-row">
+            <TextInput label="Section name" placeholder={PH.name} value={draft.title} onChange={(title) => patch({ title })} />
+            <Select label="Type" value={draft.kind} options={KIND_OPTIONS} onChange={(kind) => patch(kindPatch(draft, kind))} />
+          </div>
+          <IconPicker value={draft.icon ?? DEFAULT_ICON} onChange={(icon) => patch({ icon })} />
+          <SectionContent section={draft} patch={patch} />
+        </div>
+        {/* 底部一栏：左边 Add item，右边 Cancel / Save */}
+        <div className="modal-actions">
+          {draft.kind !== 'text' && (
+            <button type="button" className="text-btn add-item-btn" onClick={addItem}>
+              <Plus size={15} /> Add item
+            </button>
+          )}
+          <button type="button" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="button" className="primary" onClick={save}>
+            Save
+          </button>
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+/**
+ * 侧栏里的一个区块：一行卡片，整行都可以拖动排序；单击打开编辑弹窗
+ */
+function SortableSection({
+  section: s,
+  index: i,
+  onEdit,
+  onDelete,
+}: {
+  section: ResumeSection
+  index: number
+  onEdit: () => void
+  /** 点删除按钮：由外面弹出确认框 */
+  onDelete: () => void
+}) {
+  const setSections = useStore((st) => st.setSections)
+  const update = useStore((st) => st.updateSection)
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id: s.id })
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={`card section-row ${s.visible ? '' : 'hidden-section'} ${isDragging ? 'dragging' : ''}`}
+      // 用 Translate 而不是 Transform：区块高度不同时不会被拉伸变形
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...listeners}
+      role="button"
+      tabIndex={0}
+      aria-label={`Edit ${s.title || PH.name}`}
+      // 拖动松手后 dnd-kit 会拦下补发的 click，所以这里只会收到真正的单击
+      onClick={onEdit}
+      onKeyDown={(e) => {
+        // 键盘：Enter / 空格打开编辑；Alt + ↑ / ↓ 移动
+        if (e.target !== e.currentTarget) return
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onEdit()
+        } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+          e.preventDefault()
+          setSections((ss) => move(ss, i, e.key === 'ArrowUp' ? -1 : 1))
+        }
+      }}
+    >
+      <span className="section-title">{s.title || PH.name}</span>
+      <span className="kind-badge">{KIND_LABEL[s.kind]}</span>
+      {/* 按钮上按下鼠标不触发拖动，点按钮也不打开编辑 */}
+      <span className="section-actions" onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+        {/* 隐藏、删除；编辑不单独放按钮：单击整行就打开编辑弹窗（键盘：聚焦后按 Enter） */}
+        <IconButton
+          icon={s.visible ? Eye : EyeOff}
+          title={s.visible ? 'Hide on resume' : 'Show on resume'}
+          onClick={() => update(s.id, { visible: !s.visible })}
+        />
+        <IconButton icon={Trash2} title="Delete section" danger onClick={onDelete} />
+      </span>
+    </div>
+  )
+}
+
 export default function ResumeEditor() {
   const sections = useStore((s) => s.resume.data.sections)
   const setSections = useStore((s) => s.setSections)
-  const update = useStore((s) => s.updateSection)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [newTitle, setNewTitle] = useState('')
-  const [newKind, setNewKind] = useState<SectionKind>('entries')
+  const [newKind, setNewKind] = useState<SectionKind>('list')
   // null = 根据标题自动推荐；用户点选过之后就固定为选中的图标
   const [newIcon, setNewIcon] = useState<string | null>(null)
+  // 等待确认删除的区块（null = 没有弹窗）
+  const [pendingDelete, setPendingDelete] = useState<ResumeSection | null>(null)
+  // 正在编辑的区块（null = 编辑弹窗关着）
+  const [editing, setEditing] = useState<ResumeSection | null>(null)
   const effectiveNewIcon = newIcon ?? suggestIcon(newTitle)
 
+  // 拖动排序（dnd-kit）：鼠标按下后移动 5px 才算开始拖，单击仍然是打开编辑；
+  // 触屏要长按 200ms 才开始拖，不影响正常上下滑动页面
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
+  )
+
+  const onDragEnd = ({ active, over }: DragEndEvent) => {
+    if (!over || active.id === over.id) return
+    setSections((ss) =>
+      arrayMove(
+        ss,
+        ss.findIndex((x) => x.id === active.id),
+        ss.findIndex((x) => x.id === over.id),
+      ),
+    )
+  }
+
+  // 新建后直接打开它的编辑弹窗，接着填内容
   const addSection = () => {
-    setSections((ss) => [...ss, newSection(newTitle.trim() || 'New Section', newKind, effectiveNewIcon)])
+    const sec = newSection(newTitle.trim() || 'New Section', newKind, effectiveNewIcon)
+    setSections((ss) => [...ss, sec])
     closeDialog()
+    setEditing(sec)
   }
 
   const openDialog = () => dialogRef.current?.showModal()
   const closeDialog = () => {
     dialogRef.current?.close()
     setNewTitle('')
-    setNewKind('entries')
+    setNewKind('list')
     setNewIcon(null)
   }
 
@@ -158,43 +462,46 @@ export default function ResumeEditor() {
     <div className="panel">
       <ProfileEditor />
 
-      {/* Sections 和 Personal info 同一级：只有标题，不加边框；下面的各个区块才是可折叠的卡片 */}
+      {/* Sections 和 Personal info 同一级：只有标题，不加边框；下面每个区块是一行卡片，点开弹窗编辑 */}
       <div className="group">
-        <h4 className="group-title">Sections</h4>
+        <h4 className="group-title">
+          Sections <span className="group-hint">Click to edit, drag to reorder</span>
+        </h4>
 
-        {sections.map((s, i) => (
-          <details className={`card ${s.visible ? '' : 'hidden-section'}`} key={s.id}>
-            <summary>
-              <span className="section-title">{s.title || 'Untitled'}</span>
-              <span className="kind-badge">{KIND_LABEL[s.kind]}</span>
-              <span className="section-actions" onClick={(e) => e.preventDefault()}>
-                <IconButton icon={ArrowUp} title="Move up" onClick={() => setSections((ss) => move(ss, i, -1))} />
-                <IconButton icon={ArrowDown} title="Move down" onClick={() => setSections((ss) => move(ss, i, 1))} />
-                <IconButton
-                  icon={s.visible ? Eye : EyeOff}
-                  title={s.visible ? 'Hide on resume' : 'Show on resume'}
-                  onClick={() => update(s.id, { visible: !s.visible })}
-                />
-                <IconButton
-                  icon={Trash2}
-                  title="Delete section"
-                  danger
-                  onClick={() => {
-                    if (confirm(`Delete "${s.title}"?`)) setSections((ss) => ss.filter((x) => x.id !== s.id))
-                  }}
-                />
-              </span>
-            </summary>
-            <TextInput label="Section title" value={s.title} onChange={(title) => update(s.id, { title })} />
-            <IconPicker value={s.icon ?? DEFAULT_ICON} onChange={(icon) => update(s.id, { icon })} />
-            <SectionContent section={s} />
-          </details>
-        ))}
+        {/* 拖动时其他区块实时让位（带动画），只能上下移动 */}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={onDragEnd}>
+          <SortableContext items={sections.map((s) => s.id)} strategy={verticalListSortingStrategy}>
+            <div>
+              {sections.map((s, i) => (
+                <SortableSection key={s.id} section={s} index={i} onEdit={() => setEditing(s)} onDelete={() => setPendingDelete(s)} />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
 
         <button className="text-btn" onClick={openDialog}>
           <Plus size={15} /> Add section
         </button>
       </div>
+
+      {/* 编辑弹窗：每次打开都重新挂载，草稿从当前内容开始 */}
+      {editing && <SectionEditDialog key={editing.id} section={editing} onClose={() => setEditing(null)} />}
+
+      {/* 删除区块的确认弹窗 */}
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title="Delete section?"
+        confirmLabel="Delete"
+        danger
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={() => {
+          const id = pendingDelete?.id
+          setSections((ss) => ss.filter((x) => x.id !== id))
+          setPendingDelete(null)
+        }}
+      >
+        <b>{pendingDelete?.title || PH.name}</b> and everything in it will be removed. This can't be undone.
+      </ConfirmDialog>
 
       {/* 新建区块的弹窗：点遮罩空白处或按 Esc 关闭 */}
       <dialog
@@ -218,7 +525,7 @@ export default function ResumeEditor() {
           <Select
             label="Type"
             value={newKind}
-            options={(Object.keys(KIND_LABEL) as SectionKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))}
+            options={KIND_OPTIONS}
             onChange={setNewKind}
           />
           <IconPicker

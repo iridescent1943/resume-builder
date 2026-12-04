@@ -1,0 +1,44 @@
+/*
+ * Resume · Timeline
+ * 只覆盖页眉：改成和 Simple 一样的主题色通栏（负 margin 铺满整页宽度和第一页顶部），
+ * 名字和意向职位比 Simple 小一号，其余文字和 Simple 一样；区块部分沿用 classic.css。
+ */
+.rt .rp-header {
+  margin: calc(-1 * var(--margin-y)) calc(-1 * var(--margin-x)) 0;
+  padding: calc(var(--margin-y) + 2mm) var(--margin-x) 7mm;
+  border-bottom: none;
+  background: var(--accent);
+  color: #fff;
+}
+
+/* 粗细、颜色对齐 Simple（classic.css 的 .rc-header / .rc-link / .rc-contact）；
+   名字和意向职位的字号比 Simple 小（Simple 是 3.4em / 1.45em），通栏色块不会显得太满 */
+.rt .rp-header h1 {
+  font-size: 2.6em;
+  font-weight: 800;
+  line-height: 1.05;
+  color: #fff;
+  /* 名字和 Simple 一样按输入原样显示（如 Alex Morgan），不转成全大写 */
+  text-transform: none;
+  letter-spacing: normal;
+}
+/* 意向职位：对应 Simple 名字下面那行网址 */
+.rt .rp-tagline {
+  margin-top: 1mm;
+  font-size: 1.25em;
+  font-weight: 400;
+  text-transform: none;
+  color: #fff;
+}
+.rt .rp-contact {
+  margin-top: 3mm;
+  font-size: 1.15em;
+  color: #fff;
+}
+
+@media print {
+  /* 打印时第一页顶部本来就没有边距（@page :first），不需要再往上拉 */
+  .rt .rp-header {
+    margin-top: 0;
+  }
+}

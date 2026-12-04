@@ -2,10 +2,13 @@ import type { ReactNode } from 'react'
 
 /** 小型表单组件，保持各编辑器写法一致 */
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
+export function Field({ label, optional, children }: { label: string; optional?: boolean; children: ReactNode }) {
   return (
     <label className="field">
-      <span>{label}</span>
+      <span>
+        {label}
+        {optional && <em className="optional-mark"> (optional)</em>}
+      </span>
       {children}
     </label>
   )
@@ -16,14 +19,17 @@ export function TextInput({
   value,
   onChange,
   placeholder,
+  optional,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   placeholder?: string
+  /** 选填：标签后加灰色 “(optional)”；没标的就是必填项（没填时由占位文字顶上） */
+  optional?: boolean
 }) {
   return (
-    <Field label={label}>
+    <Field label={label} optional={optional}>
       <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
     </Field>
   )
@@ -35,16 +41,19 @@ export function TextArea({
   onChange,
   rows = 3,
   placeholder,
+  className,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
   rows?: number
   placeholder?: string
+  className?: string
 }) {
   return (
     <Field label={label}>
       <textarea
+        className={className}
         rows={rows}
         value={value}
         placeholder={placeholder}

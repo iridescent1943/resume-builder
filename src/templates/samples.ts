@@ -9,12 +9,13 @@ import type { CoverLetterData, ResumeData } from '../types'
 const LOREM =
   'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.'
 
-const entry = (date: string, title: string) => ({
+const entry = (start: string, end: string, title: string) => ({
   ...newEntry(),
-  date,
+  start,
+  end,
   title,
   subtitle: 'Organisation, City',
-  details: 'Lorem ipsum dolor sit amet\nConsectetur adipiscing elit\nSed do eiusmod tempor',
+  details: 'Lorem ipsum dolor sit amet\n\nConsectetur adipiscing elit\n\nSed do eiusmod tempor',
 })
 
 export const sampleResume: ResumeData = {
@@ -26,9 +27,9 @@ export const sampleResume: ResumeData = {
     },
     {
       ...newSection('Experience', 'entries', 'briefcase'),
-      entries: [entry('2022 – Now', 'Job Title'), entry('2019 – 2022', 'Job Title')],
+      entries: [entry('2022', 'Present', 'Job Title'), entry('2019', '2022', 'Job Title')],
     },
-    { ...newSection('Education', 'entries', 'graduation'), entries: [entry('2015 – 2019', 'Degree')] },
+    { ...newSection('Education', 'entries', 'graduation'), entries: [entry('2015', '2019', 'Degree')] },
   ],
 }
 

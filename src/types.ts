@@ -13,10 +13,13 @@ export interface DocStyle {
   marginY: number // mm，上下页边距
 }
 
+export type BulletStyle = 'dot' | 'circle' | 'square' | 'dash' | 'triangle' | 'arrow' | 'check' | 'none'
+
 /** 个人信息：Cover Letter 和 Resume 共用 */
 export interface Profile {
   name: string
-  tagline: string
+  tagline: string // 求职信用：座右铭
+  jobTitle: string // 简历用：意向职位
   location: string
   phone: string
   email: string
@@ -48,11 +51,14 @@ export interface ListItem {
 
 export interface Entry {
   id: string
-  date: string
+  start: string // 开始时间，如 “Feb 2023”
+  end: string // 结束时间，如 “Present”；可以留空
   title: string
   subtitle: string
   /** 每行一个要点 */
   details: string
+  /** Details 的要点符号，每个条目单独设置；没有这个字段 = 默认不加符号（None） */
+  bullet?: BulletStyle
 }
 
 export interface ResumeSection {
@@ -62,6 +68,8 @@ export interface ResumeSection {
   /** 图标 key，见 src/icons.ts */
   icon: string
   visible: boolean
+  /** 旧版数据：要点符号曾经按区块设置，读取时会移到每个条目上（见 moveBulletToEntries），新数据不再有这个字段 */
+  bullet?: BulletStyle
   text: string // kind === 'text' 时使用
   items: ListItem[] // kind === 'list' 时使用
   entries: Entry[] // kind === 'entries' 时使用

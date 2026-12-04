@@ -2,6 +2,8 @@ import type { CSSProperties, ComponentType } from 'react'
 import type { CoverLetterData, DocStyle, DocType, Profile, ResumeData } from '../types'
 import ClassicCoverLetter from './coverLetter/Classic'
 import ClassicResume from './resume/Classic'
+import ProfessionalResume from './resume/Professional'
+import TimelineResume from './resume/Timeline'
 
 export interface TemplateProps<D> {
   profile: Profile
@@ -26,6 +28,8 @@ export const coverLetterTemplates: TemplateDef<CoverLetterData>[] = [
 
 export const resumeTemplates: TemplateDef<ResumeData>[] = [
   { id: 'classic', name: 'Simple', component: ClassicResume, fullBleedTop: true },
+  { id: 'professional', name: 'Professional', component: ProfessionalResume },
+  { id: 'timeline', name: 'Timeline', component: TimelineResume, fullBleedTop: true },
 ]
 
 export const templatesFor = (doc: DocType) =>

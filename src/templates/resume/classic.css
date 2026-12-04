@@ -147,8 +147,11 @@
   font-style: italic;
   color: #555;
 }
+.rc-entry li {
+  white-space: pre-line; /* 一条要点里的换行保留 */
+}
 .rc-entry ul {
   margin: 1mm 0 0;
-  padding-left: 4mm;
-  list-style-type: '– ';
+  padding-left: var(--bullet-indent, 4mm);
+  list-style-type: var(--bullet, none); /* 每个条目在 Content 里各自选，变量设在条目上 */
 }

@@ -90,17 +90,18 @@ export default function Preview({ style, maxPages, fullBleedTop = false, childre
           宽度固定为预览区能放下的最大纸张宽度，不跟着 Fit / 50% / 75% / 100% 变，切换时这一行不会移动 */}
       <div className="page-status app-chrome" style={{ width: `${A4_WIDTH_MM * fitWidth}mm` }}>
         <span className="preview-title">Preview</span>
+        {/* 页数标签：超过建议页数时变红 */}
+        <span className={`page-count ${tooLong ? 'warn' : ''}`}>
+          {pages} {pages === 1 ? 'Page' : 'Pages'}
+          {tooLong && ` · Max ${maxPages} recommended`}
+        </span>
+        {/* 右边只放缩放选项 */}
         <span className="zoom-options" role="group" aria-label="Preview zoom">
           {ZOOM_OPTIONS.map((o) => (
             <button key={o.label} type="button" className={zoom === o.value ? 'active' : ''} aria-pressed={zoom === o.value} onClick={() => setZoom(o.value)}>
               {o.label}
             </button>
           ))}
-        </span>
-        {/* 页数标签：超过建议页数时变红 */}
-        <span className={`page-count ${tooLong ? 'warn' : ''}`}>
-          {pages} {pages === 1 ? 'Page' : 'Pages'}
-          {tooLong && ` · Max ${maxPages} recommended`}
         </span>
       </div>
 

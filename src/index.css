@@ -35,7 +35,7 @@ button {
   padding: 4px 10px;
 }
 button:hover {
-  background: #f3f4f6;
+  background: #f6f7f9;
 }
 button.primary {
   background: var(--ui-accent);
@@ -45,6 +45,17 @@ button.primary {
 button.primary:hover {
   background: var(--ui-accent-hover);
   border-color: var(--ui-accent-hover);
+}
+/* 危险操作按钮（如确认删除）：橙底白字（和 Reset style 文字同一种橙色），和 .primary 同样的形状。
+   只限弹窗按钮区：小图标按钮 .icon-btn.danger（垃圾桶）有自己的样式 */
+.modal-actions button.danger {
+  background: #ea580c;
+  color: #fff;
+  border-color: #ea580c;
+}
+.modal-actions button.danger:hover {
+  background: #c2410c; /* 悬停深一档的橙 */
+  border-color: #c2410c;
 }
 input,
 select,
@@ -120,7 +131,7 @@ textarea {
   overflow: hidden;
   /* 上下撑满整个顶栏（抵消顶栏内边距），跳起来时不会被裁掉 */
   margin: -12px 0 -12px 24px;
-  /* 右端渐隐，小家伙跑出去时慢慢消失 */
+  /* 右端渐隐，小家伙从这里慢慢跑进来 */
   mask-image: linear-gradient(90deg, #000 94%, transparent);
 }
 .game-track .sprite {
@@ -157,7 +168,7 @@ textarea {
 .bubble {
   --bubble-bg: #f0fdf4; /* 和选中的 Content / Style、页数标记同一种浅绿 */
   position: absolute;
-  left: calc(100% + 14px);
+  right: calc(100% + 14px); /* 在小家伙左边（它面朝左） */
   bottom: 2px;
   isolation: isolate;
   display: flex;
@@ -170,7 +181,7 @@ textarea {
   font-size: 16px; /* 像素字体用 8 的倍数最清晰 */
   line-height: 16px;
   white-space: nowrap;
-  transform-origin: left bottom;
+  transform-origin: right bottom;
   animation: bubble-in 0.24s steps(3) both;
 }
 .bubble::before {
@@ -209,8 +220,9 @@ textarea {
 }
 .bubble-tail {
   position: absolute;
-  right: 100%;
+  left: 100%;
   bottom: 6px;
+  transform: scaleX(-1); /* 尾巴在气泡右边，指向右边的小家伙 */
   width: 9px;
   height: 9px;
   fill: var(--bubble-bg);
@@ -261,6 +273,19 @@ textarea {
 }
 .brand-accent {
   color: var(--ui-accent);
+}
+/* logo 后面的说明文字：灰色（和未选中的 Content / Style 同色）、粗一点、小一号；前面用浅灰竖线和 keepitup 隔开 */
+.brand-sub {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #6b7280;
+}
+.brand-sub::before {
+  content: '|';
+  margin: 0 12px;
+  font-weight: 400;
+  color: #d1d5db;
 }
 /* 顶栏按钮和 Content / Style 标签统一用半粗（Nunito 600）：比常规饱满，又不会像粗体那么浓 */
 .doc-tabs button,
@@ -315,7 +340,7 @@ textarea {
   color: #6b7280;
 }
 .topbar-actions .ghost-btn:hover {
-  background: #f3f4f6;
+  background: #f6f7f9;
   color: #111827;
 }
 .topbar-actions .primary {
@@ -368,7 +393,7 @@ textarea {
   transition: background 0.15s, color 0.15s, box-shadow 0.15s;
 }
 .tabs-pill button:hover {
-  background: #f3f4f6;
+  background: #f6f7f9;
   color: #111827;
 }
 .tabs-pill button.active {
@@ -414,20 +439,26 @@ textarea {
   font-weight: 400;
   color: #9ca3af;
 }
-/* 选择模版弹窗：宽度跟着里面的预览图走，多个模版并排、放不下就换行 */
+/* 选择模版弹窗：宽度跟着里面的内容走 */
 .modal.template-modal {
   width: fit-content;
   max-width: calc(100vw - 48px);
 }
-.template-modal .template-grid {
-  flex-wrap: wrap;
-  gap: 14px;
+/* 左边缩略图两列（太多时竖向滚动），右边一张大预览 */
+.template-picker {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
 }
-.template-modal .template-card {
-  padding: 8px 8px 10px;
-  gap: 8px;
+.template-picker-list {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  align-content: start;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 2px; /* 给选中卡片的外框阴影留位置，不被滚动区裁掉 */
 }
-.template-modal .template-thumb {
+.template-picker-preview .template-thumb {
   box-shadow: 0 0 0 1px #e5e7eb, 0 6px 20px rgb(15 23 42 / 0.08);
 }
 
@@ -592,39 +623,38 @@ textarea {
   font-weight: 700;
   color: #1f2937;
 }
-.card > summary {
+/* 标题旁的小字提示（如 Sections 的 “Drag to reorder”） */
+.group-hint {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #9ca3af;
+}
+/* 侧栏里的区块：一行卡片（名字 + 类型 + 操作按钮），整行可拖动排序，单击打开编辑弹窗 */
+.section-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  cursor: pointer;
   font-weight: 600;
+  cursor: grab;
 }
-.card[open] > summary {
-  margin-bottom: 8px;
+.section-row:hover {
+  border-color: #d1d5db;
+  background: #f9fafb;
 }
-/* 折叠指示：最左边一个向右的小箭头，展开后转成向下；用和其他图标一样的 Lucide chevron 线条 */
-.card > summary {
-  list-style: none;
+.section-row:hover .icon-btn:not(.danger):not(:disabled):hover {
+  background: #e5e7eb; /* 卡片悬停变浅灰后，按钮的悬停底色深一档 */
 }
-.card > summary::-webkit-details-marker {
-  display: none;
+.section-row:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
 }
-.card > summary::before {
-  content: '';
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin-right: -2px;
-  background: #9ca3af;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
-  transition: transform 0.2s;
-}
-.card[open] > summary::before {
-  transform: rotate(90deg);
-}
-.card > summary:hover::before {
-  background: #4b5563;
+/* 正在拖的卡片：浮起来（阴影 + 盖在其他卡片上面），其他卡片带动画让位 */
+.card.dragging {
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 0.16);
+  cursor: grabbing;
 }
 .hidden-section {
   opacity: 0.5;
@@ -655,12 +685,21 @@ textarea {
   color: #6b7280;
 }
 .icon-btn:hover {
-  background: #f3f4f6;
+  background: #f6f7f9;
   color: #111827;
 }
 .icon-btn.danger:hover {
   background: #fef2f2;
   color: #dc2626;
+}
+/* 不能用的按钮（第一个不能上移、最后一个不能下移）：变淡，悬停也没有反馈 */
+.icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.icon-btn:disabled:hover {
+  background: none;
+  color: #6b7280;
 }
 .field {
   display: block;
@@ -671,6 +710,11 @@ textarea {
   font-size: 12px;
   color: #6b7280;
   margin-bottom: 2px;
+}
+/* 选填项标签后的 “(optional)”：比标签文字更浅 */
+.optional-mark {
+  font-style: normal;
+  color: #9ca3af;
 }
 .range-row {
   display: flex;
@@ -711,19 +755,46 @@ textarea {
 .range-row input[type='number'] {
   width: 70px;
 }
+/* 列表项 / 经历条目：每条是一张白色卡片（细边框 + 轻阴影），卡片之间留较大的空隙。
+   卡片顶部一条浅灰标题栏：左边 “Item 1 / 2 / 3”（CSS 计数器，每个区块从 1 开始），右边上移 / 下移 / 删除，
+   一眼就能看出每条从哪里开始。标题栏在 DOM 里排在输入框后面，用 order 挪到上面 */
+.section-modal-scroll {
+  counter-reset: item;
+}
 .item {
+  counter-increment: item;
   display: flex;
-  gap: 6px;
-  padding: 8px 0;
-  border-top: 1px dashed #e5e7eb;
+  flex-direction: column;
+  margin-bottom: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  /* 不能用 overflow: hidden 裁圆角，会把 Details 旁的符号菜单裁掉；标题栏自己画上面两个圆角 */
+}
+.item > .item-actions {
+  order: -1;
+  border-radius: 7px 7px 0 0; /* 比卡片的 8px 少 1px 边框，正好贴合 */
+  align-items: center;
+  padding: 3px 6px 3px 12px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #f3f4f6;
+}
+.item > .item-actions::before {
+  content: 'Item ' counter(item);
+  margin-right: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4b5563;
+}
+.item > .item-actions .icon-btn:not(:disabled):not(.danger):hover {
+  background: #e5e7eb; /* 灰色标题栏上，悬停底色深一档才看得出 */
 }
 .item-fields {
   flex: 1;
+  padding: 10px 12px 12px;
 }
-.item-actions {
-  flex-direction: column;
-}
-/* 文字按钮（Add section / Add item / Add entry / Reset style）：
+/* 文字按钮（Add section / Add item / Reset style）：
    不要边框、不要色块，靠图标 + 绿色半粗体文字显眼；
    悬停时出现和划过 RESUME / COVER LETTER 一样的浅灰底。
    左边往外挪 8px，让图标和上面的内容左对齐 */
@@ -747,17 +818,97 @@ textarea {
 .text-btn.warn:hover {
   color: #ea580c;
 }
-/* 条目最后一个输入框不留底部间距，Add item / Add entry 紧跟在条目下面 */
+/* 条目最后一个输入框不留底部间距，Add item 紧跟在条目下面 */
+/* 输入框标题行：左边标签，右边小控件（如 Details 的 Bullet 切换） */
+.field-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2px;
+  font-size: 12px;
+  color: #6b7280;
+}
+/* Bullet 选择：一个小列表图标按钮，点开是常用符号菜单 */
+.bullet-picker {
+  position: relative;
+}
+.bullet-picker-btn {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: #6b7280;
+  font-size: 12px;
+}
+.bullet-picker-btn:hover,
+.bullet-picker-btn[aria-expanded='true'] {
+  background: #f0fdf4;
+  color: var(--ui-accent);
+}
+.bullet-menu {
+  position: fixed; /* 具体位置由 BulletPicker 按按钮算好；fixed 不会被弹窗滚动区裁掉 */
+  z-index: 10;
+  min-width: 150px;
+  padding: 4px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.12);
+}
+.bullet-menu-hint {
+  padding: 4px 8px 6px;
+  font-size: 11px;
+  color: #9ca3af;
+}
+.bullet-menu button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: #374151;
+  font-size: 13px;
+  text-align: left;
+}
+.bullet-menu button:hover {
+  background: #f3f4f6;
+}
+.bullet-menu button.active {
+  background: #f0fdf4;
+  color: var(--ui-accent);
+  font-weight: 600;
+}
+.bullet-menu-symbol {
+  width: 14px;
+  text-align: center;
+}
+/* 编辑弹窗里所有多行文本框（经历 Details、列表项 Details、段落 Text）统一用这个样式，
+   不管打开哪个区块，空框都一样高：跟着内容自动变高，最少 3 行；
+   不支持 field-sizing 的浏览器（如 Firefox）固定 3 行，可以手动拉高 */
+.details-input {
+  field-sizing: content;
+  min-height: calc(3lh + 12px);
+  max-height: 60vh;
+}
+/* 两个输入框并排（如经历的 From / To） */
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
 .item-fields > .field:last-child {
   margin-bottom: 0;
 }
 .item-fields textarea {
   display: block;
 }
-.item + .text-btn {
-  margin-top: -4px;
-}
-
 /* ---------- 自定义下拉框（components/Select.tsx） ---------- */
 .field.select {
   position: relative;
@@ -844,6 +995,54 @@ textarea {
   margin: 0 0 14px;
   font-size: 17px;
   font-weight: 700;
+}
+/* 区块编辑弹窗：宽一些、几乎和窗口一样高；标题和底部按钮固定，中间内容区单独滚动 */
+.modal.section-modal {
+  width: min(680px, 100vw - 48px);
+}
+.section-modal-inner {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+}
+.section-modal-inner > h2 {
+  margin: 0;
+  padding: 18px 20px 14px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.section-modal-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 20px;
+  border-block: 1px solid #e5e7eb;
+}
+.section-modal-inner > .modal-actions {
+  align-items: center;
+  margin: 0;
+  padding: 12px 20px;
+}
+/* 编辑弹窗底栏左边的 Add item：把 Cancel / Save 推到右边；
+   文字按钮本身左边往外挪 8px，图标和上面内容区的左边缘对齐 */
+.modal-actions .add-item-btn {
+  margin-right: auto;
+}
+/* 最后一个条目下面不用再留空隙，底栏的分隔线就是边界 */
+.section-modal-scroll > .item:last-child {
+  margin-bottom: 0;
+}
+/* 确认弹窗：比普通弹窗窄一些，说明文字用灰色 */
+.modal.confirm-modal {
+  width: min(380px, 100vw - 32px);
+}
+.confirm-message {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #4b5563;
+}
+.confirm-message b {
+  color: #111827;
 }
 .modal-actions {
   display: flex;
@@ -951,7 +1150,7 @@ textarea {
     24px 0 0 #fff;
 }
 .preview-title {
-  /* 颜色和未选中的 COVER LETTER 一样的灰色 */
+  /* 颜色和未选中的 COVER LETTER 一样的灰色；字号和 Content / Style 一样（继承 14px） */
   font-weight: 600;
   color: #6b7280;
 }
@@ -960,7 +1159,6 @@ textarea {
   display: flex;
   gap: 2px;
   margin-left: auto;
-  margin-right: 10px;
 }
 .zoom-options button {
   padding: 2px 8px;
@@ -978,21 +1176,22 @@ textarea {
   background: #f0fdf4;
   color: var(--ui-accent);
 }
-/* 页数小标签 */
+/* 页数：紧跟在 Preview 字后面，中间用 · 隔开；没有底色，和 Preview 同色但不加粗 */
 .page-count {
-  padding: 2px 10px;
-  border-radius: 999px;
-  /* 灰色文字（和未选中的 COVER LETTER 一样）+ 浅灰底 + 浅灰细边 */
-  background: #f9fafb;
   color: #6b7280;
-  box-shadow: inset 0 0 0 1px #e5e7eb;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 12px; /* 和缩放按钮同字号 */
 }
+.page-count::before {
+  content: '·';
+  margin: 0 8px;
+  font-weight: 700;
+}
+/* 超过建议页数：文字变红（点保持灰色） */
 .page-count.warn {
-  background: #fef2f2;
   color: #b91c1c;
-  box-shadow: inset 0 0 0 1px #fecaca;
+}
+.page-count.warn::before {
+  color: #6b7280;
 }
 
 /* A4 纸张：模版内容的所有排版都从这里的 CSS 变量继承 */

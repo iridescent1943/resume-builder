@@ -1,6 +1,8 @@
 import { Download, FileDown, FileUp } from 'lucide-react'
 import { useRef, useState } from 'react'
 import Preview from './components/Preview'
+import { PROFILE_PLACEHOLDERS, withPlaceholders } from './defaults'
+import { withSectionPlaceholders } from './sectionLabels'
 import Runner from './components/Runner'
 import CoverLetterEditor from './editor/CoverLetterEditor'
 import ResumeEditor from './editor/ResumeEditor'
@@ -14,7 +16,8 @@ const DOC_LABEL: Record<DocType, string> = { resume: 'Resume', coverLetter: 'Cov
 const DOC_ORDER: DocType[] = ['resume', 'coverLetter']
 
 function DocumentPreview({ doc }: { doc: DocType }) {
-  const profile = useStore((s) => s.profile)
+  // 必填项没填时用占位文字顶上
+  const profile = withPlaceholders(useStore((s) => s.profile))
   const coverLetter = useStore((s) => s.coverLetter)
   const resume = useStore((s) => s.resume)
 
@@ -30,7 +33,8 @@ function DocumentPreview({ doc }: { doc: DocType }) {
   const T = tpl.component
   return (
     <Preview style={resume.style} maxPages={2} fullBleedTop={tpl.fullBleedTop}>
-      <T profile={profile} data={resume.data} />
+      {/* 区块里必填项没填时用占位文字顶上 */}
+      <T profile={profile} data={withSectionPlaceholders(resume.data)} />
     </Preview>
   )
 }
@@ -39,7 +43,7 @@ export default function App() {
   // 旧版本存过 null（首页），兜底为 resume
   const docType = useStore((s) => s.docType) ?? 'resume'
   const setDocType = useStore((s) => s.setDocType)
-  const name = useStore((s) => s.profile.name)
+  const name = useStore((s) => s.profile.name).trim() || PROFILE_PLACEHOLDERS.name
   const importAll = useStore((s) => s.importAll)
   const [tab, setTab] = useState<'content' | 'style'>('content')
   const fileRef = useRef<HTMLInputElement>(null)
@@ -74,10 +78,13 @@ export default function App() {
     <div className="layout">
       <header className="topbar app-chrome">
         <div className="bar-inner">
-          {/* Logo：全小写连写，中间的 "it" 用界面绿色 */}
-          <h1 className="brand" aria-label="Keep it up">
+          {/* Logo：全小写连写，中间的 "it" 用界面绿色；后面跟一行灰色小字说明这是什么（keepitup | Resume Builder） */}
+          <h1 className="brand" aria-label="keepitup Resume Builder">
             <span aria-hidden>
               keep<span className="brand-accent">it</span>up
+            </span>
+            <span className="brand-sub" aria-hidden>
+              Resume Builder
             </span>
           </h1>
           <Runner />

@@ -1,10 +1,10 @@
 import { createElement } from 'react'
 import { iconFor } from '../../icons'
+import { bulletVars, detailItems } from '../../defaults'
 import type { ResumeData, ResumeSection } from '../../types'
 import type { TemplateProps } from '../registry'
 import './classic.css'
 
-const lines = (s: string) => s.split('\n').map((l) => l.trim()).filter(Boolean)
 
 function SectionBody({ section }: { section: ResumeSection }) {
   switch (section.kind) {
@@ -27,14 +27,18 @@ function SectionBody({ section }: { section: ResumeSection }) {
       return (
         <div className="rc-entries">
           {section.entries.map((e) => (
-            <div className="rc-entry rc-marker" key={e.id}>
-              <div className="rc-date">{e.date}</div>
+            <div className="rc-entry rc-marker" key={e.id} style={bulletVars(e.bullet)}>
+              {/* 时间分两行：第一行开始，第二行结束 */}
+              <div className="rc-date">
+                {e.start && <div>{e.start}</div>}
+                {e.end && <div>{e.end}</div>}
+              </div>
               <div className="rc-entry-main">
                 <div className="rc-entry-title">{e.title}</div>
                 {e.subtitle && <div className="rc-entry-sub">{e.subtitle}</div>}
-                {lines(e.details).length > 0 && (
+                {detailItems(e.details).length > 0 && (
                   <ul>
-                    {lines(e.details).map((l, i) => (
+                    {detailItems(e.details).map((l, i) => (
                       <li key={i}>{l}</li>
                     ))}
                   </ul>
@@ -45,6 +49,27 @@ function SectionBody({ section }: { section: ResumeSection }) {
         </div>
       )
   }
+}
+
+/** 时间轴式的区块列表；Timeline 模版也复用这一部分 */
+export function ClassicBody({ data }: { data: ResumeData }) {
+  return (
+    <div className="rc-body">
+      {data.sections
+        .filter((s) => s.visible)
+        .map((s) => (
+          <section className="rc-section" key={s.id}>
+            <h2>
+              <span className="rc-icon" aria-hidden>
+                {createElement(iconFor(s.icon), { strokeWidth: 2 })}
+              </span>
+              {s.title}
+            </h2>
+            <SectionBody section={s} />
+          </section>
+        ))}
+    </div>
+  )
 }
 
 export default function ClassicResume({ profile, data }: TemplateProps<ResumeData>) {
@@ -60,21 +85,7 @@ export default function ClassicResume({ profile, data }: TemplateProps<ResumeDat
         </dl>
       </header>
 
-      <div className="rc-body">
-        {data.sections
-          .filter((s) => s.visible)
-          .map((s) => (
-            <section className="rc-section" key={s.id}>
-              <h2>
-                <span className="rc-icon" aria-hidden>
-                  {createElement(iconFor(s.icon), { strokeWidth: 2 })}
-                </span>
-                {s.title}
-              </h2>
-              <SectionBody section={s} />
-            </section>
-          ))}
-      </div>
+      <ClassicBody data={data} />
     </div>
   )
 }

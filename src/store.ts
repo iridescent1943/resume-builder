@@ -6,7 +6,9 @@ import {
   defaultProfile,
   defaultResume,
   defaultResumeStyle,
-  FONT_OPTIONS,
+  fontFamily,
+  moveBulletToEntries,
+  upgradeEntries,
 } from './defaults'
 import type {
   CoverLetterData,
@@ -87,16 +89,18 @@ export const useStore = create<AppState>()(
         })),
       importAll: (json) => {
         const j = json as Partial<typeof initial>
+        moveBulletToEntries(j.resume) // 旧版文件：整份简历 / 每个区块的要点符号分到每个条目
         set((s) => ({
           profile: j.profile ?? s.profile,
           coverLetter: j.coverLetter ?? s.coverLetter,
-          resume: j.resume ?? s.resume,
+          // 旧版导出的文件：经历的 date 转成 start / end，Details 改成空一行分隔
+          resume: j.resume ? { ...j.resume, data: upgradeEntries(j.resume.data) ?? j.resume.data } : s.resume,
         }))
       },
     }),
     {
       name: 'resume-builder',
-      version: 16,
+      version: 24,
       // 旧版的默认值换成新的默认值；用户自己填过的内容不动
       migrate: (persisted, version) => {
         const st = persisted as typeof initial
@@ -127,8 +131,8 @@ export const useStore = create<AppState>()(
         }
         // 默认字体改成 Garamond：还在用旧默认字体（简历 Montserrat、求职信 Times New Roman）的换掉
         if (version < 12) {
-          if (st?.resume?.style?.fontFamily === FONT_OPTIONS[0].value) st.resume.style.fontFamily = FONT_OPTIONS[5].value
-          if (st?.coverLetter?.style?.fontFamily === FONT_OPTIONS[3].value) st.coverLetter.style.fontFamily = FONT_OPTIONS[5].value
+          if (st?.resume?.style?.fontFamily === fontFamily('Montserrat')) st.resume.style.fontFamily = fontFamily('Garamond')
+          if (st?.coverLetter?.style?.fontFamily === fontFamily('Times New Roman')) st.coverLetter.style.fontFamily = fontFamily('Garamond')
         }
         // 默认的 “Programming Skills” 改名为 “Skills”，并移到最后
         if (version < 13 && st?.resume?.data?.sections) {
@@ -148,6 +152,34 @@ export const useStore = create<AppState>()(
         // 试过浅一档的绿（#22c55e）后又改回界面绿色
         if (version < 16) {
           for (const d of [st?.resume, st?.coverLetter]) if (d?.style?.color === '#22c55e') d.style.color = '#16a34a'
+        }
+        // 新增意向职位（简历页眉用），旧数据补上默认值
+        if (version < 17 && st?.profile && st.profile.jobTitle === undefined) st.profile.jobTitle = defaultProfile.jobTitle
+        // 必填项改成默认留空 + 占位文字：还是旧默认值（没改过）的清空，让占位文字显示出来
+        if (version < 18 && st?.profile) {
+          const p = st.profile
+          if (p.name === 'Full Name') p.name = ''
+          if (p.location === 'City, Postcode') p.location = ''
+          if (p.phone === '000 000 0000') p.phone = ''
+          if (p.email === 'just@example.com') p.email = ''
+        }
+        // 默认字体从 Garamond 改成 Times New Roman：还在用旧默认字体的文档一起换掉
+        if (version < 19) {
+          for (const d of [st?.resume, st?.coverLetter]) {
+            if (d?.style?.fontFamily === fontFamily('Garamond')) d.style.fontFamily = fontFamily('Times New Roman')
+          }
+        }
+        // 经历条目的时间从一个 date 拆成开始 / 结束两个字段
+        // 版本 20：时间拆成 start / end；版本 21：Details 改成空一行分隔
+        if (version < 21) upgradeEntries(st?.resume?.data)
+        // 版本 22：要点符号从整份简历一个设置改成每个区块各自设置；版本 23：再改成每个条目各自设置
+        if (version < 23) moveBulletToEntries(st?.resume)
+        // 版本 24：选填项（职位、个性签名、网址）也改成默认留空 + 灰色占位文字；还是旧默认值（没改过）的清空
+        if (version < 24 && st?.profile) {
+          const p = st.profile
+          if (p.jobTitle === 'Job Title') p.jobTitle = ''
+          if (p.tagline === 'Personal motto') p.tagline = ''
+          if (p.website === 'https://github.com/username') p.website = ''
         }
         return st
       },

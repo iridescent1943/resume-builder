@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 
 /**
  * 顶栏里的像素小动画（纯装饰）：
- * 绿色小家伙从 Cover Letter 标签的字母 C 正上方出发往右跑，蘑菇慢慢往左走，
+ * 绿色小家伙从顶栏右边跑进来、往左跑，蘑菇慢慢往右走，
  * 碰到蘑菇前小家伙会算好时机跳起来正好踩上去，蘑菇压扁，冒出一个 “+1”。
- * 只跑一趟：踩完蘑菇后停下，前方冒出像素对话气泡 “You will get there, keep it up ♥”（爱心是像素画的），
+ * 只跑一趟：跑到轨道中间停下，左边（前方）冒出像素对话气泡 “You will get there, keep it up ♥”（爱心是像素画的），
  * 对白像老式像素游戏：浅色圆角块，文字一个字一个字打出来，爱心最后出现并轻轻跳动。
  * 说完气泡先收起，小家伙闪几下再消失，不再循环。
  * 鼠标放上去暂停；系统开启“减少动态效果”时只显示小家伙站着说这句话的静止画面。
@@ -19,9 +19,9 @@ const JUMP_TIME = 0.55 // 一次跳跃多少秒
 const JUMP_HEIGHT = 22 // 跳多高（像素）
 const SQUASH_TIME = 0.45 // 压扁后停留多久消失
 const POP_TIME = 0.8 // “+1” 飘多久
-const BUBBLE_GAP = 14 + 20 + 90 // 气泡和小家伙的间距 + 气泡内边距 + 右侧渐隐区
+const BUBBLE_GAP = 14 + 20 // 气泡和小家伙的间距 + 气泡内边距
 const TALK_TIME = 5 // 气泡显示多少秒
-const TALK_DELAY = 2 // 踩完最后一个蘑菇后，再跑多久停下来说话（秒）
+const TALK_DELAY = 2 // 最后一个蘑菇离停靠点至少留出几秒的路，踩完后还要跑一小段才停下（秒）
 const TYPE_TIME = 0.045 // 打字效果：每个字出现的间隔（秒）
 const CLOSE_TIME = 0.3 // 气泡收起动画多久
 const LEAVE_TIME = 0.9 // 说完后小家伙淡出消失多久
@@ -36,21 +36,25 @@ interface Pop {
   id: number
   x: number
 }
+/**
+ * 场景里的位置都按“跑过的距离”算：从顶栏右边缘往左量（0 = 贴着右边缘，越大越靠左）。
+ * 小家伙往左跑 = 数值变大，蘑菇往右走 = 数值变小；画的时候再换算成屏幕上的 left（见 toLeft）
+ */
 interface Scene {
   time: number
+  width: number // 轨道宽度，用来把距离换算回屏幕坐标
   runnerX: number
   stopX: number // 在哪里停下来说话
   jumpT: number | null // 跳跃进行了多久；null 表示在地上
   shrooms: Shroom[]
   pops: (Pop & { at: number })[]
   talkAt: number | null // 开始说话的时间；null 表示还没说
-  lastStompAt: number | null // 最近一次踩扁蘑菇的时间
   done: boolean // 已经跑出右边
 }
 
 let nextId = 1
 
-/** 在轨道右侧随机摆几个蘑菇，互相隔开一段距离 */
+/** 在出发点和停靠点之间随机摆几个蘑菇，互相隔开一段距离 */
 function spawnShrooms(startX: number, stopX: number): Shroom[] {
   // 蘑菇摆在出发点之后、停靠点之前；最后一个要留出踩完后再跑 TALK_DELAY 秒的距离
   const start = startX + 90
@@ -75,9 +79,8 @@ function step(s: Scene, dt: number, width: number) {
   // 踩完蘑菇、跑到停靠点：停下来说话
   // 前面已经没有没踩的蘑菇（万一漏踩、蘑菇走到身后了，也不会卡住）
   const cleared = s.shrooms.every((m) => m.squashedAt !== null || m.x + SHROOM_W < s.runnerX)
-  // 前面没有蘑菇了，踩完最后一个后再跑 TALK_DELAY 秒停下（窗口太窄时，最晚在停靠点停下）
-  const waited = s.lastStompAt !== null && s.time - s.lastStompAt >= TALK_DELAY
-  if (s.talkAt === null && cleared && s.jumpT === null && (waited || s.runnerX >= s.stopX)) s.talkAt = s.time
+  // 一定要跑到停靠点（轨道中间）才停
+  if (s.talkAt === null && cleared && s.jumpT === null && s.runnerX >= s.stopX) s.talkAt = s.time
   if (s.talkAt === null) s.runnerX += SPEED * dt // 停下说话后就不再往前跑
   for (const m of s.shrooms) if (m.squashedAt === null) m.x -= SHROOM_SPEED * dt
 
@@ -90,7 +93,6 @@ function step(s: Scene, dt: number, width: number) {
       const hit = s.shrooms.find((m) => m.squashedAt === null && Math.abs(m.x + SHROOM_W / 2 - center) < 14)
       if (hit) {
         hit.squashedAt = s.time
-        s.lastStompAt = s.time
         s.pops.push({ id: nextId++, x: hit.x, at: s.time })
       }
     }
@@ -110,7 +112,7 @@ function step(s: Scene, dt: number, width: number) {
 
   // 说完话、闪烁消失后：这一趟结束
   if (talkElapsed(s) >= TALK_TIME + LEAVE_TIME) s.done = true
-  if (s.runnerX > width + 10) s.done = true // 保险：万一没停下来，跑出右边也算结束
+  if (s.runnerX > width + 10) s.done = true // 保险：万一没停下来，跑出左边也算结束
 }
 
 const BUBBLE_FONT = '500 16px "Pixelify Sans"'
@@ -122,18 +124,6 @@ function bubbleTextWidth() {
   if (!ctx) return 560
   ctx.font = `${BUBBLE_FONT}, monospace`
   return ctx.measureText(MESSAGE).width + HEART_SPACE
-}
-
-/** Cover Letter 标签里字母 C 的水平中心（屏幕坐标） */
-function letterCenter() {
-  const btn = document.querySelectorAll('.doc-tabs button')[1]
-  const text = btn?.firstChild
-  if (!text || text.nodeType !== Node.TEXT_NODE) return 0
-  const range = document.createRange()
-  range.setStart(text, 0)
-  range.setEnd(text, 1)
-  const r = range.getBoundingClientRect()
-  return r.left + r.width / 2
 }
 
 function Bubble({ elapsed }: { elapsed: number }) {
@@ -152,7 +142,7 @@ function Bubble({ elapsed }: { elapsed: number }) {
         <path d="M1 0h2v1h1V0h2v1h1v2H6v1H5v1H4v1H3V5H2V4H1V3H0V1h1z" />
         <rect className="shine" x="1" y="1" width="1" height="1" />
       </svg>
-      {/* 气泡尾巴：阶梯状的小三角，从左下方指向小家伙 */}
+      {/* 气泡尾巴：阶梯状的小三角，从右下方指向小家伙 */}
       <svg className="bubble-tail" viewBox="0 0 3 3" shapeRendering="crispEdges">
         <path d="M3 0v3H0V2h1V1h1V0z" />
       </svg>
@@ -165,11 +155,11 @@ function RunnerSprite({ frame, jumping }: { frame: number | null; jumping: boole
     <svg className="runner-sprite" viewBox="0 0 10 10" shapeRendering="crispEdges">
       <rect className="body" x="2" y="0" width="6" height="1" />
       <rect className="body" x="1" y="1" width="8" height="6" />
-      {/* 眼睛朝右看 */}
+      {/* 眼睛朝左看（往左跑，说话时也看着左边的气泡） */}
+      <rect className="eye" x="1" y="2" width="2" height="2" />
       <rect className="eye" x="4" y="2" width="2" height="2" />
-      <rect className="eye" x="7" y="2" width="2" height="2" />
-      <rect className="pupil" x="5" y="3" width="1" height="1" />
-      <rect className="pupil" x="8" y="3" width="1" height="1" />
+      <rect className="pupil" x="1" y="3" width="1" height="1" />
+      <rect className="pupil" x="4" y="3" width="1" height="1" />
       {/* 脚：跑步时两帧交替，跳起时收起 */}
       {jumping ? (
         <>
@@ -211,9 +201,12 @@ function ShroomSprite({ frame, squashed }: { frame: number; squashed: boolean })
   )
 }
 
+/** 距离（从右边缘往左量）→ 屏幕上离轨道左边缘多远 */
+const toLeft = (s: Scene, x: number, w: number) => s.width - x - w
+
 export default function Runner() {
   const trackRef = useRef<HTMLDivElement>(null)
-  const sceneRef = useRef<Scene>({ time: 0, runnerX: 0, stopX: 0, jumpT: null, shrooms: [], pops: [], talkAt: null, lastStompAt: null, done: false })
+  const sceneRef = useRef<Scene>({ time: 0, width: 0, runnerX: 0, stopX: 0, jumpT: null, shrooms: [], pops: [], talkAt: null, done: false })
   const pausedRef = useRef(false)
   const [view, setView] = useState<Scene | null>(null)
 
@@ -225,11 +218,12 @@ export default function Runner() {
     let cancelled = false
 
     const setup = () => {
-      // 出发点：Cover Letter 标签里字母 C 的正上方
-      const trackLeft = track.getBoundingClientRect().left
-      s.runnerX = Math.max(0, letterCenter() - trackLeft - RUNNER_W / 2)
-      // 停靠点：前方留出整个气泡的宽度，气泡不会跑进右侧渐隐区
-      s.stopX = Math.max(s.runnerX + 40, track.clientWidth - bubbleTextWidth() - BUBBLE_GAP)
+      // 出发点：轨道右边缘外面一点，从右侧渐隐区里跑进来
+      s.width = track.clientWidth
+      s.runnerX = -RUNNER_W
+      // 停靠点：轨道中间；左边要放得下整个气泡，窗口窄时再往右挪
+      const stopLeft = Math.min(s.width - RUNNER_W, Math.max(s.width / 2, bubbleTextWidth() + BUBBLE_GAP))
+      s.stopX = Math.max(s.runnerX + 40, s.width - stopLeft - RUNNER_W)
       s.shrooms = spawnShrooms(s.runnerX, s.stopX)
 
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -252,7 +246,7 @@ export default function Runner() {
       }
       raf = requestAnimationFrame(loop)
     }
-    // 等字体都加载好再量（气泡宽度、字母 C 的位置都和字体有关），最多等 1.5 秒
+    // 等字体都加载好再量（气泡宽度和字体有关），最多等 1.5 秒
     const fontsReady = document.fonts.load(BUBBLE_FONT).then(() => document.fonts.ready)
     Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => {
       if (!cancelled) setup()
@@ -278,18 +272,18 @@ export default function Runner() {
       {view && !view.done && (
         <>
           {view.shrooms.map((m) => (
-            <div key={m.id} className="sprite" style={{ transform: `translateX(${m.x}px)` }}>
+            <div key={m.id} className="sprite" style={{ transform: `translateX(${toLeft(view, m.x, SHROOM_W)}px)` }}>
               <ShroomSprite frame={Math.floor(t * 3) % 2} squashed={m.squashedAt !== null} />
             </div>
           ))}
           {view.pops.map((p) => (
-            <div key={p.id} className="pop" style={{ left: p.x }}>
+            <div key={p.id} className="pop" style={{ left: toLeft(view, p.x, SHROOM_W) }}>
               +1
             </div>
           ))}
           <div
             className={`sprite${isLeaving(view) ? ' leaving' : ''}`}
-            style={{ transform: `translate(${view.runnerX}px, ${-jumpY}px)` }}
+            style={{ transform: `translate(${toLeft(view, view.runnerX, RUNNER_W)}px, ${-jumpY}px)` }}
           >
             {isTalking(view) && <Bubble elapsed={talkElapsed(view)} />}
             <RunnerSprite

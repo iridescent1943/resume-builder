@@ -2,7 +2,7 @@ import { createElement, useRef, useState, type ComponentType, type CSSProperties
 import { RotateCw } from 'lucide-react'
 import { NumberInput } from '../components/fields'
 import Select from '../components/Select'
-import { COLOR_PRESETS, FONT_OPTIONS } from '../defaults'
+import { COLOR_PRESETS, FONT_OPTIONS, withPlaceholders } from '../defaults'
 import { useStore } from '../store'
 import { styleToCssVars, templatesFor, type TemplateProps } from '../templates/registry'
 import { sampleCoverLetter, sampleResume } from '../templates/samples'
@@ -15,8 +15,12 @@ import type { DocType } from '../types'
 const A4_WIDTH_PX = 793.7 // 210mm
 type AnyTemplate = ComponentType<TemplateProps<unknown>>
 
+/** 选择模版弹窗：左边缩略图的宽度，以及缩略图列表（两列）占的总宽度 */
+const PICKER_THUMB_W = 96
+const PICKER_LIST_W = (PICKER_THUMB_W + 18) * 2 + 10
+
 function TemplateThumb({ doc, component, width }: { doc: DocType; component: AnyTemplate; width: number }) {
-  const profile = useStore((s) => s.profile)
+  const profile = withPlaceholders(useStore((s) => s.profile))
   const data = doc === 'resume' ? sampleResume : sampleCoverLetter
   const style = useStore((s) => s[doc].style)
   return (
@@ -35,16 +39,19 @@ export default function StylePanel({ doc }: { doc: DocType }) {
   const resetStyle = useStore((s) => s.resetStyle)
   const set = (patch: Parameters<typeof setStyle>[1]) => setStyle(doc, patch)
 
-  // 点模版卡片：弹出所有模版的大预览图，选好后点 Use template
+  // 点模版卡片：弹窗左边是所有模版的缩略图，右边是点中那个的大预览图，选好后点 Use template
   const templates = templatesFor(doc)
   const current = templates.find((t) => t.id === templateId) ?? templates[0]
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [pickedId, setPickedId] = useState(current.id) // 弹窗里点中的（还没确认）
-  const [bigWidth, setBigWidth] = useState(240)
+  const [bigWidth, setBigWidth] = useState(420)
+  const picked = templates.find((t) => t.id === pickedId) ?? current
   const openPicker = (id = current.id) => {
     setPickedId(id)
-    // 预览图尽量大，但整张纸要能在窗口高度里放下
-    setBigWidth(Math.round(Math.min(260, ((window.innerHeight - 230) * 210) / 297)))
+    // 大预览图尽量大：整张纸要能在窗口高度里放下，宽度上也要给左边的缩略图列留位置
+    const byHeight = ((window.innerHeight - 200) * 210) / 297
+    const byWidth = window.innerWidth - 48 - 40 - PICKER_LIST_W - 24
+    setBigWidth(Math.round(Math.max(200, Math.min(560, byHeight, byWidth))))
     dialogRef.current?.showModal()
   }
   const closePicker = () => dialogRef.current?.close()
@@ -76,26 +83,34 @@ export default function StylePanel({ doc }: { doc: DocType }) {
       >
         <div className="modal-body">
           <h2>Choose a template</h2>
-          <div className="template-grid">
-            {templates.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                className={`template-card ${t.id === pickedId ? 'active' : ''}`}
-                aria-pressed={t.id === pickedId}
-                onClick={() => setPickedId(t.id)}
-                onDoubleClick={() => {
-                  setTemplate(doc, t.id)
-                  closePicker()
-                }}
-              >
-                <TemplateThumb doc={doc} component={t.component as AnyTemplate} width={bigWidth} />
-                <span className="template-name">
-                  {t.name}
-                  {t.id === current.id && <em className="template-current-tag"> · current</em>}
-                </span>
-              </button>
-            ))}
+          <div className="template-picker">
+            {/* 左：缩略图列表，单击切换右边的大预览，双击直接使用 */}
+            <div className="template-picker-list" style={{ maxHeight: (bigWidth * 297) / 210 + 28 }}>
+              {templates.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`template-card ${t.id === pickedId ? 'active' : ''}`}
+                  aria-pressed={t.id === pickedId}
+                  onClick={() => setPickedId(t.id)}
+                  onDoubleClick={() => {
+                    setTemplate(doc, t.id)
+                    closePicker()
+                  }}
+                >
+                  <TemplateThumb doc={doc} component={t.component as AnyTemplate} width={PICKER_THUMB_W} />
+                  <span className="template-name">
+                    {t.name}
+                    {t.id === current.id && <em className="template-current-tag"> · current</em>}
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* 右：点中模版的大预览 */}
+            <div className="template-picker-preview">
+              <TemplateThumb doc={doc} component={picked.component as AnyTemplate} width={bigWidth} />
+            </div>
           </div>
           <div className="modal-actions">
             <button type="button" onClick={closePicker}>Cancel</button>
