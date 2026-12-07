@@ -10,11 +10,11 @@ import './timeline.css'
  * 区块用 Simple 的（左侧竖线时间轴 + 菱形图标）。
  * 两个模版的 CSS 都由各自的组件文件引入；根节点同时挂 rc 和 rp，两边的 CSS 变量都能读到。
  */
-export default function TimelineResume({ profile, data }: TemplateProps<ResumeData>) {
+export default function TimelineResume({ profile, data, onEditSection }: TemplateProps<ResumeData>) {
   return (
     <div className="rc rp rt">
       <ProfessionalHeader profile={profile} />
-      <ClassicBody data={data} />
+      <ClassicBody data={data} onEditSection={onEditSection} />
     </div>
   )
 }

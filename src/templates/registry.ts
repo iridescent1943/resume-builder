@@ -8,6 +8,11 @@ import TimelineResume from './resume/Timeline'
 export interface TemplateProps<D> {
   profile: Profile
   data: D
+  /**
+   * 只有编辑页的预览会传：每个区块标题旁边显示一个铅笔按钮，点了打开这个区块的编辑弹窗。
+   * 按钮带 app-chrome，打印 / PDF 里不出现；模版缩略图不传，也就没有按钮
+   */
+  onEditSection?: (id: string) => void
 }
 
 export interface TemplateDef<D> {

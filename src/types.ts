@@ -36,17 +36,25 @@ export interface CoverLetterData {
 // ---------- Resume ----------
 
 /**
- * 区块的三种形态：
- * - text:    一段文字（如 Summary）
- * - list:    条目列表，每条可带一个加粗的标签（如 Skills: "Adaptable: ..."）
- * - entries: 带日期的经历（如 Education / Experience）
+ * 区块的四种形态：
+ * - text:     一段文字（如 Summary）
+ * - list:     条目列表，每条可带一个加粗的标签，标签和文字排在同一行（如 Skills: "Adaptable: ..."）
+ * - detailed: 条目列表，标签单独一行作小标题，下面是可换行、带要点符号的 details（和 entries 的 Details 一样，只是没有日期）
+ * - entries:  带日期的经历（如 Education / Experience）
+ * list 和 detailed 共用 items，两者之间切换只换排版，内容不变
  */
-export type SectionKind = 'text' | 'list' | 'entries'
+export type SectionKind = 'text' | 'list' | 'detailed' | 'entries'
 
 export interface ListItem {
   id: string
   label: string
   text: string
+  /** 只在 detailed 里用：斜体的副标签，和标签排在同一行（如 "Project A  Team lead"）；没有 = 不显示 */
+  sublabel?: string
+  /** 只在 Projects 区块的 detailed 里用：Sub label 下面一行链接（可写 [文字](网址)）；见 sectionLabels.ts 的 hasLinks */
+  links?: string
+  /** 只在 detailed 里用：Details 的要点符号，每条单独设置；没有 = None */
+  bullet?: BulletStyle
 }
 
 export interface Entry {
@@ -55,6 +63,8 @@ export interface Entry {
   end: string // 结束时间，如 “Present”；可以留空
   title: string
   subtitle: string
+  /** 只在 Projects 区块里用：subtitle 下面一行链接（可写 [文字](网址)）；见 sectionLabels.ts 的 hasLinks */
+  links?: string
   /** 每行一个要点 */
   details: string
   /** Details 的要点符号，每个条目单独设置；没有这个字段 = 默认不加符号（None） */
@@ -71,7 +81,7 @@ export interface ResumeSection {
   /** 旧版数据：要点符号曾经按区块设置，读取时会移到每个条目上（见 moveBulletToEntries），新数据不再有这个字段 */
   bullet?: BulletStyle
   text: string // kind === 'text' 时使用
-  items: ListItem[] // kind === 'list' 时使用
+  items: ListItem[] // kind === 'list' / 'detailed' 时使用
   entries: Entry[] // kind === 'entries' 时使用
 }
 

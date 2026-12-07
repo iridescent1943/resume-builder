@@ -2,7 +2,14 @@ import type { ReactNode } from 'react'
 
 /** 小型表单组件，保持各编辑器写法一致 */
 
-export function Field({ label, optional, children }: { label: string; optional?: boolean; children: ReactNode }) {
+/** 链接写法提示，放在 Links 输入框的标签里（Details 也支持链接，只是不再提示）（链接的解析见 templates/richText.tsx） */
+export const LinkHint = () => (
+  <>
+    use <code className="hint-code">[text](URL)</code> to add a link
+  </>
+)
+
+export function Field({ label, optional, children }: { label: ReactNode; optional?: boolean; children: ReactNode }) {
   return (
     <label className="field">
       <span>
@@ -21,7 +28,7 @@ export function TextInput({
   placeholder,
   optional,
 }: {
-  label: string
+  label: ReactNode
   value: string
   onChange: (v: string) => void
   placeholder?: string
@@ -43,7 +50,7 @@ export function TextArea({
   placeholder,
   className,
 }: {
-  label: string
+  label: ReactNode
   value: string
   onChange: (v: string) => void
   rows?: number

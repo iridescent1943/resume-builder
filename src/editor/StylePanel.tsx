@@ -75,11 +75,10 @@ export default function StylePanel({ doc }: { doc: DocType }) {
         ))}
       </div>
 
-      {/* 选择模版的弹窗：点遮罩空白处或按 Esc 关闭 */}
+      {/* 选择模版的弹窗：点 Cancel 或按 Esc 关闭（点遮罩不关闭） */}
       <dialog
         ref={dialogRef}
         className="modal template-modal"
-        onClick={(e) => e.target === e.currentTarget && closePicker()}
       >
         <div className="modal-body">
           <h2>Choose a template</h2>

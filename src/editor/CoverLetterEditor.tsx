@@ -7,7 +7,7 @@ export default function CoverLetterEditor() {
   const body = useStore((s) => s.coverLetter.data.body)
   const setCoverLetter = useStore((s) => s.setCoverLetter)
   const dialogRef = useRef<HTMLDialogElement>(null)
-  // 弹窗里改的是草稿：点 Save 才写进去；Cancel、Esc、点遮罩空白处都放弃修改
+  // 弹窗里改的是草稿：点 Save 才写进去；Cancel、Esc 放弃修改（点遮罩不关闭）
   const [draft, setDraft] = useState('')
 
   const open = () => {
@@ -37,8 +37,8 @@ export default function CoverLetterEditor() {
         </button>
       </div>
 
-      {/* 编辑弹窗：Save 保存并关闭；Cancel、Esc、点遮罩空白处关闭且不保存 */}
-      <dialog ref={dialogRef} className="modal letter-modal" onClick={(e) => e.target === e.currentTarget && close()}>
+      {/* 编辑弹窗：Save 保存并关闭；Cancel、Esc 关闭且不保存（点遮罩不关闭） */}
+      <dialog ref={dialogRef} className="modal letter-modal">
         <div className="modal-body">
           <h2 id="letter-title">Letter</h2>
           <textarea

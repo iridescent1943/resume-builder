@@ -20,6 +20,8 @@ interface Props {
   maxPages: number
   /** 第一页顶部不留边距（模版的页眉色块会用负 margin 顶到纸张边缘） */
   fullBleedTop?: boolean
+  /** 顶栏里缩放选项左边的额外开关（如简历的 Edit buttons） */
+  controls?: ReactNode
   children: ReactNode
 }
 
@@ -28,7 +30,7 @@ interface Props {
  * - 屏幕上：用 padding 模拟页边距，并画出大致的分页线
  * - 打印时：上下边距由 @page margin 控制（每一页都有），左右边距仍用 padding
  */
-export default function Preview({ style, maxPages, fullBleedTop = false, children }: Props) {
+export default function Preview({ style, maxPages, fullBleedTop = false, controls, children }: Props) {
   const contentRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const [contentHeight, setContentHeight] = useState(0)
@@ -95,7 +97,8 @@ export default function Preview({ style, maxPages, fullBleedTop = false, childre
           {pages} {pages === 1 ? 'Page' : 'Pages'}
           {tooLong && ` · Max ${maxPages} recommended`}
         </span>
-        {/* 右边只放缩放选项 */}
+        {/* 右边：额外开关 + 缩放选项 */}
+        {controls && <span className="preview-controls">{controls}</span>}
         <span className="zoom-options" role="group" aria-label="Preview zoom">
           {ZOOM_OPTIONS.map((o) => (
             <button key={o.label} type="button" className={zoom === o.value ? 'active' : ''} aria-pressed={zoom === o.value} onClick={() => setZoom(o.value)}>

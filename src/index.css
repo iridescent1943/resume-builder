@@ -828,25 +828,50 @@ textarea {
   font-size: 12px;
   color: #6b7280;
 }
-/* Bullet 选择：一个小列表图标按钮，点开是常用符号菜单 */
+/* Bullet 选择：浅边框的小按钮，列表图标 + 当前符号和名字 + 下拉箭头，点开是常用符号菜单 */
 .bullet-picker {
   position: relative;
 }
 .bullet-picker-btn {
-  display: grid;
-  place-items: center;
-  width: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   height: 20px;
-  padding: 0;
-  border: none;
-  border-radius: 5px;
-  background: none;
+  padding: 0 5px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #fff;
   color: #6b7280;
   font-size: 12px;
+  line-height: 1;
+}
+/* 当前选中的符号和名字：字号、颜色都和旁边的 Details 标签文字一样（12px 灰字），不抢眼 */
+.bullet-picker-current {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 400;
+  color: #6b7280;
+  text-transform: lowercase; /* 和标签里的小写提示一致：dot、none；菜单选项也一样（.bullet-menu button） */
+}
+.bullet-picker-symbol {
+  min-width: 8px;
+  text-align: center;
+}
+.bullet-picker-caret {
+  color: #9ca3af;
 }
 .bullet-picker-btn:hover,
 .bullet-picker-btn[aria-expanded='true'] {
+  border-color: var(--ui-accent);
   background: #f0fdf4;
+  color: var(--ui-accent);
+}
+.bullet-picker-btn:hover .bullet-picker-current,
+.bullet-picker-btn[aria-expanded='true'] .bullet-picker-current,
+.bullet-picker-btn:hover .bullet-picker-caret,
+.bullet-picker-btn[aria-expanded='true'] .bullet-picker-caret {
   color: var(--ui-accent);
 }
 .bullet-menu {
@@ -876,6 +901,9 @@ textarea {
   color: #374151;
   font-size: 13px;
   text-align: left;
+}
+.bullet-menu button {
+  text-transform: lowercase; /* 和按钮上显示的一致：dot、none */
 }
 .bullet-menu button:hover {
   background: #f3f4f6;
@@ -1261,4 +1289,76 @@ textarea {
     padding: 0 var(--margin-x);
     box-shadow: none;
   }
+}
+
+/* 简历文字里的链接（[Live demo](https://...)，见 templates/richText.tsx）：沿用正文颜色，加细下划线表示可点 */
+.doc-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.15em;
+}
+/* 输入框标签里的写法示例（如链接的 [text](URL)）：浅灰底的等宽小块，一眼看出是要照着打的 */
+.hint-code {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: #f3f4f6;
+  color: #374151;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+/* 预览顶栏：缩放选项左边的开关（如 Edit buttons），样式和缩放按钮一样 */
+.preview-controls {
+  display: flex;
+  margin-left: auto;
+  margin-right: 6px;
+  padding-right: 6px;
+  border-right: 1px solid #e5e7eb;
+}
+.preview-controls + .zoom-options {
+  margin-left: 0;
+}
+.preview-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #9ca3af; /* 关着：浅灰 */
+  font-size: 12px;
+  font-weight: 600;
+}
+.preview-toggle:hover {
+  background: #f8f9fb;
+}
+.preview-toggle.active {
+  background: #f0fdf4;
+  color: var(--ui-accent);
+}
+
+/* 预览里紧跟在区块标题后面的铅笔按钮（templates/SectionEditButton.tsx）：
+   没有边框和底色，颜色跟标题一样（继承），大小跟着标题字号；悬停时变淡一点表示可点。打印时随 app-chrome 隐藏 */
+.section-edit-btn {
+  display: inline-grid;
+  place-items: center;
+  margin-left: 0.3em;
+  padding: 0.1em;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  line-height: 1;
+  vertical-align: middle;
+  cursor: pointer;
+}
+.section-edit-btn svg {
+  width: 0.7em;
+  height: 0.7em;
+}
+.section-edit-btn:hover {
+  background: rgb(0 0 0 / 0.06);
 }

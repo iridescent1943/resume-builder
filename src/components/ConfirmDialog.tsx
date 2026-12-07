@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 /**
  * 确认弹窗：替代浏览器自带的 confirm()，样式和其他弹窗（.modal）一致。
- * open 为 true 时打开；按 Esc、点遮罩空白处或点 Cancel 都算取消。
+ * open 为 true 时打开；按 Esc 或点 Cancel 都算取消（点遮罩不关闭）。
  * 默认聚焦在 Cancel 上，误按回车不会直接执行危险操作
  */
 export default function ConfirmDialog({
@@ -37,7 +37,6 @@ export default function ConfirmDialog({
       ref={ref}
       className="modal confirm-modal"
       onClose={() => open && onCancel()}
-      onClick={(e) => e.target === e.currentTarget && onCancel()}
     >
       <div className="modal-body">
         <h2>{title}</h2>

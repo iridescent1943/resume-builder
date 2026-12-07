@@ -128,6 +128,38 @@
   font-size: 1.1em;
 }
 
+/* ---------- Detailed list：标签一行，下面是要点 ---------- */
+.rc-group {
+  margin-bottom: calc(var(--gap) * 0.6);
+  break-inside: avoid;
+}
+.rc-group:last-child {
+  margin-bottom: 0;
+}
+.rc-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 2.5mm;
+}
+.rc-group-title {
+  font-weight: 700;
+  font-size: 1.1em;
+}
+/* 副标签：和经历的 subtitle（.rc-entry-sub）一样斜体灰字 */
+.rc-group-sub {
+  font-style: italic;
+  color: #555;
+}
+.rc-group ul {
+  margin: 1mm 0 0;
+  padding-left: var(--bullet-indent, 4mm);
+  list-style-type: var(--bullet, none);
+}
+.rc-group li {
+  white-space: pre-line;
+}
+
 /* ---------- 经历 ---------- */
 .rc-entry {
   display: grid;
@@ -145,6 +177,11 @@
 }
 .rc-entry-sub {
   font-style: italic;
+  color: #555;
+}
+/* Projects 的 Links 一行：比正文略小、灰色，链接本身带下划线 */
+.rc-links {
+  font-size: 0.95em;
   color: #555;
 }
 .rc-entry li {

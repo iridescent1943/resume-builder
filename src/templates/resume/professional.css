@@ -99,6 +99,21 @@
   font-weight: 700;
   color: var(--ink);
 }
+/* Detailed list：标签和斜体副标签排在同一行 */
+.rp-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 2.5mm;
+}
+.rp-group-sub {
+  font-style: italic;
+  color: var(--muted);
+}
+.rp-links {
+  font-size: 0.95em;
+  color: var(--muted);
+}
 .rp-date {
   font-size: 0.9em;
   color: var(--muted);

@@ -68,7 +68,7 @@ export const defaultProfile: Profile = {
 
 export const defaultCoverLetterStyle: DocStyle = {
   color: COLOR_PRESETS[0],
-  fontFamily: fontFamily('Times New Roman'),
+  fontFamily: fontFamily('Arial'),
   fontSize: 11,
   lineHeight: 1.2,
   paragraphSpacing: 6,
@@ -78,7 +78,7 @@ export const defaultCoverLetterStyle: DocStyle = {
 
 export const defaultResumeStyle: DocStyle = {
   color: COLOR_PRESETS[0],
-  fontFamily: fontFamily('Times New Roman'),
+  fontFamily: fontFamily('Arial'),
   fontSize: 10,
   lineHeight: 1.35,
   paragraphSpacing: 10,
@@ -193,15 +193,17 @@ export const newSection = (title: string, kind: SectionKind, icon = 'star'): Res
   icon,
   visible: true,
   text: '',
-  items: kind === 'list' ? [newListItem()] : [],
+  items: kind === 'list' || kind === 'detailed' ? [newListItem()] : [],
   entries: kind === 'entries' ? [newEntry()] : [],
 })
 
 /** 默认区块只给标题和图标，内容留空（各带一条空白条目），让用户自己填 */
 export const defaultResume: ResumeData = {
   sections: [
+    newSection('Skills', 'list', 'puzzle'),
     newSection('Education', 'entries', 'graduation'),
     newSection('Experience', 'entries', 'briefcase'),
-    newSection('Skills', 'list', 'puzzle'),
+    // 项目：Detailed list（项目名 + 斜体副标签 + Links + 要点），不需要日期
+    newSection('Projects', 'detailed', 'project'),
   ],
 }

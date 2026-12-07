@@ -30,8 +30,11 @@ interface AppState {
   profile: Profile
   coverLetter: DocState<CoverLetterData>
   resume: DocState<ResumeData>
+  /** 预览里每个区块旁边的编辑（铅笔）按钮是否显示，预览顶栏的开关；界面偏好，不随 Export JSON 导出 */
+  showEditButtons: boolean
 
   setDocType: (t: DocType) => void
+  setShowEditButtons: (v: boolean) => void
   setProfile: (patch: Partial<Profile>) => void
   setTemplate: (doc: DocType, templateId: string) => void
   setStyle: (doc: DocType, patch: Partial<DocStyle>) => void
@@ -47,6 +50,7 @@ const initial = {
   profile: defaultProfile,
   coverLetter: { templateId: 'classic', style: defaultCoverLetterStyle, data: defaultCoverLetter },
   resume: { templateId: 'classic', style: defaultResumeStyle, data: defaultResume },
+  showEditButtons: true,
 }
 
 // persist：所有内容自动存到 localStorage，刷新页面不会丢
@@ -56,6 +60,7 @@ export const useStore = create<AppState>()(
       ...initial,
 
       setDocType: (docType) => set({ docType }),
+      setShowEditButtons: (showEditButtons) => set({ showEditButtons }),
       setProfile: (patch) => set((s) => ({ profile: { ...s.profile, ...patch } })),
       setTemplate: (doc, templateId) => set((s) => ({ [doc]: { ...s[doc], templateId } })),
       setStyle: (doc, patch) =>
@@ -100,7 +105,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'resume-builder',
-      version: 24,
+      version: 25,
       // 旧版的默认值换成新的默认值；用户自己填过的内容不动
       migrate: (persisted, version) => {
         const st = persisted as typeof initial
@@ -180,6 +185,12 @@ export const useStore = create<AppState>()(
           if (p.jobTitle === 'Job Title') p.jobTitle = ''
           if (p.tagline === 'Personal motto') p.tagline = ''
           if (p.website === 'https://github.com/username') p.website = ''
+        }
+        // 版本 25：默认字体从 Times New Roman 改成 Arial：还在用旧默认字体的文档一起换掉
+        if (version < 25) {
+          for (const d of [st?.resume, st?.coverLetter]) {
+            if (d?.style?.fontFamily === fontFamily('Times New Roman')) d.style.fontFamily = fontFamily('Arial')
+          }
         }
         return st
       },

@@ -1,13 +1,14 @@
-import { Download, FileDown, FileUp } from 'lucide-react'
+import { Download, FileDown, FileUp, Pencil } from 'lucide-react'
 import { useRef, useState } from 'react'
 import Preview from './components/Preview'
 import { PROFILE_PLACEHOLDERS, withPlaceholders } from './defaults'
 import { withSectionPlaceholders } from './sectionLabels'
 import Runner from './components/Runner'
 import CoverLetterEditor from './editor/CoverLetterEditor'
-import ResumeEditor from './editor/ResumeEditor'
+import ResumeEditor, { SectionEditorHost } from './editor/ResumeEditor'
 import StylePanel from './editor/StylePanel'
 import { useStore } from './store'
+import { useUi } from './uiStore'
 import { coverLetterTemplates, resumeTemplates } from './templates/registry'
 import type { DocType } from './types'
 
@@ -20,6 +21,9 @@ function DocumentPreview({ doc }: { doc: DocType }) {
   const profile = withPlaceholders(useStore((s) => s.profile))
   const coverLetter = useStore((s) => s.coverLetter)
   const resume = useStore((s) => s.resume)
+  const showEdit = useStore((s) => s.showEditButtons)
+  const setShowEdit = useStore((s) => s.setShowEditButtons)
+  const editSection = useUi((s) => s.editSection)
 
   if (doc === 'coverLetter') {
     const T = (coverLetterTemplates.find((t) => t.id === coverLetter.templateId) ?? coverLetterTemplates[0]).component
@@ -32,9 +36,25 @@ function DocumentPreview({ doc }: { doc: DocType }) {
   const tpl = resumeTemplates.find((t) => t.id === resume.templateId) ?? resumeTemplates[0]
   const T = tpl.component
   return (
-    <Preview style={resume.style} maxPages={2} fullBleedTop={tpl.fullBleedTop}>
-      {/* 区块里必填项没填时用占位文字顶上 */}
-      <T profile={profile} data={withSectionPlaceholders(resume.data)} />
+    <Preview
+      style={resume.style}
+      maxPages={2}
+      fullBleedTop={tpl.fullBleedTop}
+      controls={
+        // 预览里区块旁边的铅笔按钮：显示 / 隐藏。只放图标：开着是绿色铅笔，关掉变灰
+        <button
+          type="button"
+          className={`preview-toggle${showEdit ? ' active' : ''}`}
+          aria-pressed={showEdit}
+          aria-label={showEdit ? 'Hide edit buttons in the preview' : 'Show edit buttons in the preview'}
+          onClick={() => setShowEdit(!showEdit)}
+        >
+          <Pencil size={14} />
+        </button>
+      }
+    >
+      {/* 区块里必填项没填时用占位文字顶上；开着编辑按钮时，点区块旁边的铅笔打开它的编辑弹窗 */}
+      <T profile={profile} data={withSectionPlaceholders(resume.data)} onEditSection={showEdit ? editSection : undefined} />
     </Preview>
   )
 }
@@ -162,6 +182,8 @@ export default function App() {
         <main className="preview-area">
           <DocumentPreview doc={docType} />
         </main>
+        {/* 区块编辑弹窗：侧栏和预览里的铅笔按钮共用，放在这里，切到 Style 也能打开 */}
+        <SectionEditorHost />
       </div>
     </div>
   )
