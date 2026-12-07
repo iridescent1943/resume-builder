@@ -3,8 +3,8 @@ import { iconFor } from '../../icons'
 import SectionEditButton from '../SectionEditButton'
 import { bulletVars, detailItems } from '../../defaults'
 import type { ResumeData, ResumeSection } from '../../types'
-import { richText } from '../richText'
-import { hasLinks, linkItems } from '../../sectionLabels'
+import { richText, urlText } from '../richText'
+import { linkItems } from '../../sectionLabels'
 import Links from '../Links'
 import type { TemplateProps } from '../registry'
 import './classic.css'
@@ -33,14 +33,14 @@ function SectionBody({ section }: { section: ResumeSection }) {
         <div className="rc-groups">
           {section.items.map((it) => (
             <div className="rc-group rc-marker" key={it.id} style={bulletVars(it.bullet)}>
-              {/* 标签加粗，副标签斜体，排在同一行 */}
-              {(it.label || it.sublabel) && (
+              {/* 标签加粗、副标签斜体，后面紧跟 Links（前面一个小链接图标），排在同一行 */}
+              {(it.label || it.sublabel || linkItems(it.links).length > 0) && (
                 <div className="rc-group-head">
                   {it.label && <span className="rc-group-title">{it.label}</span>}
                   {it.sublabel && <span className="rc-group-sub">{it.sublabel}</span>}
+                  <Links className="rc-links" items={linkItems(it.links)} icon />
                 </div>
               )}
-              {hasLinks(section) && <Links className="rc-links" items={linkItems(it.links)} />}
               {detailItems(it.text).length > 0 && (
                 <ul>
                   {detailItems(it.text).map((l, i) => (
@@ -66,7 +66,6 @@ function SectionBody({ section }: { section: ResumeSection }) {
               <div className="rc-entry-main">
                 <div className="rc-entry-title">{e.title}</div>
                 {e.subtitle && <div className="rc-entry-sub">{e.subtitle}</div>}
-                {hasLinks(section) && <Links className="rc-links" items={linkItems(e.links)} />}
                 {detailItems(e.details).length > 0 && (
                   <ul>
                     {detailItems(e.details).map((l, i) => (
@@ -109,7 +108,7 @@ export default function ClassicResume({ profile, data, onEditSection }: Template
     <div className="rc">
       <header className="rc-header">
         <h1>{profile.name}</h1>
-        {profile.website && <div className="rc-link">{profile.website}</div>}
+        {profile.website && <div className="rc-link">{urlText(profile.website)}</div>}
         <dl className="rc-contact">
           {profile.location && (<div><dt>Address</dt><dd>{profile.location}</dd></div>)}
           {profile.phone && (<div><dt>Phone</dt><dd>{profile.phone}</dd></div>)}

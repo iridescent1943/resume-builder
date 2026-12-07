@@ -1,8 +1,9 @@
+import type { ReactNode } from 'react'
 import { bulletVars, detailItems } from '../../defaults'
 import type { Profile, ResumeData, ResumeSection } from '../../types'
 import type { TemplateProps } from '../registry'
-import { richText } from '../richText'
-import { hasLinks, linkItems } from '../../sectionLabels'
+import { richText, urlText } from '../richText'
+import { linkItems } from '../../sectionLabels'
 import Links from '../Links'
 import SectionEditButton from '../SectionEditButton'
 import './professional.css'
@@ -35,14 +36,14 @@ function SectionBody({ section }: { section: ResumeSection }) {
         <div className="rp-entries">
           {section.items.map((it) => (
             <div className="rp-entry" key={it.id} style={bulletVars(it.bullet)}>
-              {/* 标签加粗，副标签斜体，排在同一行 */}
-              {(it.label || it.sublabel) && (
+              {/* 标签加粗、副标签斜体，后面紧跟 Links（前面一个小链接图标），排在同一行 */}
+              {(it.label || it.sublabel || linkItems(it.links).length > 0) && (
                 <div className="rp-group-head">
                   {it.label && <span className="rp-entry-title">{it.label}</span>}
                   {it.sublabel && <span className="rp-group-sub">{it.sublabel}</span>}
+                  <Links className="rp-links" items={linkItems(it.links)} icon />
                 </div>
               )}
-              {hasLinks(section) && <Links className="rp-links" items={linkItems(it.links)} />}
               {detailItems(it.text).length > 0 && (
                 <ul>
                   {detailItems(it.text).map((l, i) => (
@@ -63,7 +64,6 @@ function SectionBody({ section }: { section: ResumeSection }) {
               <div className="rp-entry-title">
                 {[e.title, e.subtitle].filter(Boolean).join(' | ')}
               </div>
-              {hasLinks(section) && <Links className="rp-links" items={linkItems(e.links)} />}
               {(e.start || e.end) && <div className="rp-date">{[e.start, e.end].filter(Boolean).join(' – ')}</div>}
               {detailItems(e.details).length > 0 && (
                 <ul>
@@ -81,7 +81,8 @@ function SectionBody({ section }: { section: ResumeSection }) {
 
 /** 页眉：名字、意向职位、一行联系方式；Timeline 模版也复用这一部分 */
 export function ProfessionalHeader({ profile }: { profile: Profile }) {
-  const contacts = [profile.location, profile.phone, profile.email, profile.website].filter(Boolean)
+  const contacts = [profile.location, profile.phone, profile.email].filter(Boolean) as ReactNode[]
+  if (profile.website) contacts.push(urlText(profile.website))
   return (
     <header className="rp-header">
       <h1>{profile.name}</h1>

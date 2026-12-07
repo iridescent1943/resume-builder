@@ -31,3 +31,19 @@ export function richText(text: string): ReactNode {
   if (last < text.length) out.push(text.slice(last))
   return out
 }
+
+/**
+ * 整段就是一个网址的字段（如 Profile 的 Website）：直接整段变成可点的链接，显示原文。
+ * 也可以写成 [显示的文字](网址)，按 richText 处理；不像网址（没有 . 或 :）就当普通文字
+ */
+export function urlText(text: string): ReactNode {
+  const t = text.trim()
+  if (t.includes('](') || t.includes('][')) return richText(t)
+  const href = /\s/.test(t) || !/[.:]/.test(t) ? null : safeHref(t)
+  if (!href) return text
+  return (
+    <a className="doc-link url-link" href={href} target="_blank" rel="noopener noreferrer">
+      {t}
+    </a>
+  )
+}

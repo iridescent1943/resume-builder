@@ -64,6 +64,7 @@ export const defaultProfile: Profile = {
   phone: '',
   email: '',
   website: '',
+  letterWebsite: '',
 }
 
 export const defaultCoverLetterStyle: DocStyle = {
@@ -203,7 +204,7 @@ export const defaultResume: ResumeData = {
     newSection('Skills', 'list', 'puzzle'),
     newSection('Education', 'entries', 'graduation'),
     newSection('Experience', 'entries', 'briefcase'),
-    // 项目：Detailed list（项目名 + 斜体副标签 + Links + 要点），不需要日期
+    // 项目：Detailed list（项目名 + 斜体副标签 + Links + 要点），不需要日期；Links 是 Detailed list 都有的一栏
     newSection('Projects', 'detailed', 'project'),
   ],
 }

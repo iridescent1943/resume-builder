@@ -574,26 +574,89 @@ textarea {
 .group-head .group-title {
   margin: 0;
 }
-.letter-snippet {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 6;
+.photo-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* 缩略图：和模板里的头像一样是圆的；没照片时是浅灰圆圈 */
+.photo-thumb {
+  flex: none;
+  margin-right: 4px; /* 缩略图和后面两个图标按钮之间稍微空开一点 */
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
   overflow: hidden;
+  background: #f3f4f6;
+  border: 1px solid #e5e7eb;
+}
+.photo-thumb img {
   width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* 照片剪裁弹窗（editor/photo.tsx）：取景区里拖动照片、缩放；圆形取景框外面变暗 */
+.modal.crop-modal {
+  /* 刚好包住取景区（280px）加两边留白；不能写 auto，弹窗是 fixed 定位，auto 会撑满整个窗口宽度 */
+  width: fit-content;
+}
+.crop-view {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #111827;
+  cursor: grab;
+  touch-action: none; /* 触屏拖动照片，不滚动页面 */
+  user-select: none;
+}
+.crop-view:active {
+  cursor: grabbing;
+}
+.crop-view img {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  max-width: none;
+  pointer-events: none;
+}
+.crop-mask {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.5);
+  outline: 2px solid rgb(255 255 255 / 0.8);
+  pointer-events: none;
+}
+.crop-hint {
+  margin: 8px 0 0;
+  text-align: center;
+  color: #6b7280;
+  font-size: 12px;
+}
+.crop-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: #6b7280;
+}
+.crop-zoom input {
+  flex: 1;
   padding: 0;
   border: none;
-  background: none;
-  text-align: left;
-  white-space: pre-line;
-  line-height: 1.5;
-  color: #6b7280;
-  cursor: pointer;
 }
-.letter-snippet:hover {
-  color: #374151;
+.photo-error {
+  display: block;
+  margin-top: 4px;
+  color: #dc2626;
+  font-size: 12px;
 }
-.letter-snippet.empty {
-  color: #9ca3af;
+.format-bar {
+  display: flex;
+  gap: 2px;
+  margin-bottom: 6px;
 }
 .modal.letter-modal {
   width: min(720px, 100vw - 48px);
@@ -828,7 +891,7 @@ textarea {
   font-size: 12px;
   color: #6b7280;
 }
-/* Bullet 选择：浅边框的小按钮，列表图标 + 当前符号和名字 + 下拉箭头，点开是常用符号菜单 */
+/* Bullet 选择：浅边框的小按钮，列表图标 + 当前符号，点开是常用符号菜单 */
 .bullet-picker {
   position: relative;
 }
@@ -845,22 +908,12 @@ textarea {
   font-size: 12px;
   line-height: 1;
 }
-/* 当前选中的符号和名字：字号、颜色都和旁边的 Details 标签文字一样（12px 灰字），不抢眼 */
+/* 当前选中的符号：和旁边的 Details 标签文字一样大小、颜色 */
 .bullet-picker-current {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 12px;
-  font-weight: 400;
-  color: #6b7280;
-  text-transform: lowercase; /* 和标签里的小写提示一致：dot、none；菜单选项也一样（.bullet-menu button） */
-}
-.bullet-picker-symbol {
   min-width: 8px;
   text-align: center;
-}
-.bullet-picker-caret {
-  color: #9ca3af;
+  font-size: 12px;
+  color: #6b7280;
 }
 .bullet-picker-btn:hover,
 .bullet-picker-btn[aria-expanded='true'] {
@@ -869,9 +922,7 @@ textarea {
   color: var(--ui-accent);
 }
 .bullet-picker-btn:hover .bullet-picker-current,
-.bullet-picker-btn[aria-expanded='true'] .bullet-picker-current,
-.bullet-picker-btn:hover .bullet-picker-caret,
-.bullet-picker-btn[aria-expanded='true'] .bullet-picker-caret {
+.bullet-picker-btn[aria-expanded='true'] .bullet-picker-current {
   color: var(--ui-accent);
 }
 .bullet-menu {
@@ -901,9 +952,6 @@ textarea {
   color: #374151;
   font-size: 13px;
   text-align: left;
-}
-.bullet-menu button {
-  text-transform: lowercase; /* 和按钮上显示的一致：dot、none */
 }
 .bullet-menu button:hover {
   background: #f3f4f6;
@@ -1298,6 +1346,11 @@ textarea {
   text-decoration-thickness: 0.06em;
   text-underline-offset: 0.15em;
 }
+/* 整段网址的链接（Profile 的 Website，见 urlText）：不加下划线，鼠标移上去是手形、可以点 */
+.doc-link.url-link {
+  text-decoration: none;
+  cursor: pointer;
+}
 /* 输入框标签里的写法示例（如链接的 [text](URL)）：浅灰底的等宽小块，一眼看出是要照着打的 */
 .hint-code {
   padding: 0 4px;
@@ -1361,4 +1414,21 @@ textarea {
 }
 .section-edit-btn:hover {
   background: rgb(0 0 0 / 0.06);
+}
+
+/* Detailed list 的 Links 前面的小链接图标（templates/Links.tsx，传 icon 时才显示）：跟着文字大小和颜色，和第一行文字对齐 */
+.links-icon {
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.35em;
+  vertical-align: -0.12em;
+  stroke-width: 2.2;
+}
+
+/* 预览模拟打印分页（components/paginate.ts）：不能切开的块跨了分页线时，屏幕上加大 margin-top 把它推到下一页；
+   打印时不加，由浏览器自己分页 */
+@media screen {
+  .page [data-page-push] {
+    margin-top: var(--page-push-mt) !important;
+  }
 }

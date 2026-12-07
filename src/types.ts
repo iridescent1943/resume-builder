@@ -23,7 +23,11 @@ export interface Profile {
   location: string
   phone: string
   email: string
-  website: string
+  website: string // 简历用
+  /** 求职信用的网址，和简历的 website 分开填 */
+  letterWebsite?: string
+  /** 求职信用：头像照片（压缩后的 data URL）；没有就显示名字首字母 */
+  photo?: string
 }
 
 // ---------- Cover Letter ----------
@@ -51,7 +55,7 @@ export interface ListItem {
   text: string
   /** 只在 detailed 里用：斜体的副标签，和标签排在同一行（如 "Project A  Team lead"）；没有 = 不显示 */
   sublabel?: string
-  /** 只在 Projects 区块的 detailed 里用：Sub label 下面一行链接（可写 [文字](网址)）；见 sectionLabels.ts 的 hasLinks */
+  /** 只在 detailed 里用：Sub label 下面的链接，空一行分条（可写 [文字](网址)），简历上排成一行用圆点隔开 */
   links?: string
   /** 只在 detailed 里用：Details 的要点符号，每条单独设置；没有 = None */
   bullet?: BulletStyle
@@ -63,8 +67,6 @@ export interface Entry {
   end: string // 结束时间，如 “Present”；可以留空
   title: string
   subtitle: string
-  /** 只在 Projects 区块里用：subtitle 下面一行链接（可写 [文字](网址)）；见 sectionLabels.ts 的 hasLinks */
-  links?: string
   /** 每行一个要点 */
   details: string
   /** Details 的要点符号，每个条目单独设置；没有这个字段 = 默认不加符号（None） */

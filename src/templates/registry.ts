@@ -13,6 +13,8 @@ export interface TemplateProps<D> {
    * 按钮带 app-chrome，打印 / PDF 里不出现；模版缩略图不传，也就没有按钮
    */
   onEditSection?: (id: string) => void
+  /** 只有编辑页的预览会传：头像圆圈可以点，点了选照片（有头像的模板才用） */
+  onPickPhoto?: () => void
 }
 
 export interface TemplateDef<D> {

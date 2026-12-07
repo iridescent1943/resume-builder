@@ -1,19 +1,25 @@
 .clc {
   display: grid;
   grid-template-columns: 30% 1fr;
-  column-gap: 12mm; /* 左栏联系方式和右栏正文之间的距离 */
+  column-gap: 6mm; /* 左栏联系方式和右栏正文之间的距离 */
 }
 
 .clc-contacts {
   list-style: none;
   margin: 0;
   padding: 0;
+  /* 和右边页眉（头像 32mm 高）上下居中对齐，不再贴着顶部 */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2mm;
+  min-height: 32mm;
+  font-size: 0.95em; /* 联系方式比正文略小一点 */
 }
 .clc-contacts li {
   display: flex;
   align-items: center;
   gap: 2mm;
-  margin-bottom: 2mm;
   overflow-wrap: anywhere; /* 长网址可以在任意位置换行 */
 }
 .clc-icon {
@@ -50,21 +56,90 @@
   font-size: 2.6em;
   font-style: italic;
 }
+/* 编辑页预览里的头像是按钮（开着编辑按钮时）：去掉按钮默认样式，看起来和普通头像一样 */
+.clc-avatar-btn {
+  position: relative;
+  padding: 0;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+.clc-avatar-btn:hover {
+  background: var(--accent);
+}
+/* 右下角的相机小圆标：一直显示，提示可以点着上传 / 更换照片；悬停时变成主题色。打印时随 app-chrome 隐藏 */
+.clc-avatar-camera {
+  position: absolute;
+  right: 0.5mm;
+  bottom: 0.5mm;
+  display: grid;
+  place-items: center;
+  width: 9mm;
+  height: 9mm;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: background 0.15s, color 0.15s;
+}
+.clc-avatar-btn:hover .clc-avatar-camera,
+.clc-avatar-btn:focus-visible .clc-avatar-camera {
+  background: var(--accent);
+  color: #fff;
+}
+.clc-avatar-camera svg {
+  width: 5mm;
+  height: 5mm;
+  stroke-width: 2;
+}
+/* 照片裁成圆形填满，不变形（圆形裁在图片上，右下角的相机圆标才不会被裁掉） */
+.clc-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
 .clc-name {
   margin: 0;
-  font-size: 3em;
+  /* 和 Timeline 简历的名字一样大：那边是 2.6em × 简历默认 10pt = 26pt，
+     求职信默认 11pt，所以这里写成 26/11 em，默认字号下正好也是 26pt */
+  font-size: calc(26em / 11);
   font-weight: normal;
   line-height: 1.1;
   color: var(--accent);
 }
 .clc-tagline {
   margin: 2mm 0 0;
-  font-size: 0.85em;
+  font-size: 1.15em; /* 默认约 12.5pt，和 Timeline 名字下面那行意向职位差不多大 */
   color: var(--accent);
 }
 
-.clc-body p {
+/* 正文的铅笔按钮：放在正文右上角、页眉和正文之间的空白里，不挤占正文 */
+.clc-letter {
+  position: relative;
+}
+.clc-letter-edit {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 1mm;
+  font-size: 1.5em;
+  color: var(--accent);
+}
+.clc-body .letter-block {
   margin: 0 0 var(--gap);
+}
+.clc-body p {
+  margin: 0;
   text-align: justify;
   white-space: pre-line; /* 段内单个换行也保留，方便写落款 */
+}
+/* 列表紧跟在同一段的文字后面，不另外空行 */
+.clc-body ul,
+.clc-body ol {
+  margin: 0;
+  padding-left: 5mm;
+}
+.clc-body li::marker {
+  color: var(--accent);
 }

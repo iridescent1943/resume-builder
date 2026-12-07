@@ -4,7 +4,8 @@ import Preview from './components/Preview'
 import { PROFILE_PLACEHOLDERS, withPlaceholders } from './defaults'
 import { withSectionPlaceholders } from './sectionLabels'
 import Runner from './components/Runner'
-import CoverLetterEditor from './editor/CoverLetterEditor'
+import { usePhotoPicker } from './editor/photo'
+import CoverLetterEditor, { LetterEditorHost } from './editor/CoverLetterEditor'
 import ResumeEditor, { SectionEditorHost } from './editor/ResumeEditor'
 import StylePanel from './editor/StylePanel'
 import { useStore } from './store'
@@ -16,21 +17,50 @@ const DOC_LABEL: Record<DocType, string> = { resume: 'Resume', coverLetter: 'Cov
 // tab 顺序：Resume 在左，Cover Letter 在右
 const DOC_ORDER: DocType[] = ['resume', 'coverLetter']
 
+/** 预览右上角的开关：显示 / 隐藏预览里可编辑区块旁边的铅笔按钮。只放图标：开着是绿色铅笔，关掉变灰（简历和求职信共用一个设置） */
+function EditButtonsToggle() {
+  const showEdit = useStore((s) => s.showEditButtons)
+  const setShowEdit = useStore((s) => s.setShowEditButtons)
+  return (
+    <button
+      type="button"
+      className={`preview-toggle${showEdit ? ' active' : ''}`}
+      aria-pressed={showEdit}
+      aria-label={showEdit ? 'Hide edit buttons in the preview' : 'Show edit buttons in the preview'}
+      onClick={() => setShowEdit(!showEdit)}
+    >
+      <Pencil size={14} />
+    </button>
+  )
+}
+
 function DocumentPreview({ doc }: { doc: DocType }) {
   // 必填项没填时用占位文字顶上
   const profile = withPlaceholders(useStore((s) => s.profile))
   const coverLetter = useStore((s) => s.coverLetter)
   const resume = useStore((s) => s.resume)
   const showEdit = useStore((s) => s.showEditButtons)
-  const setShowEdit = useStore((s) => s.setShowEditButtons)
   const editSection = useUi((s) => s.editSection)
+  const editLetter = useUi((s) => s.editLetter)
+  // 求职信预览里点头像圆圈选照片（选择失败时弹窗提示，预览里没地方放文字）
+  const photoPicker = usePhotoPicker({ alertOnError: true })
 
   if (doc === 'coverLetter') {
     const T = (coverLetterTemplates.find((t) => t.id === coverLetter.templateId) ?? coverLetterTemplates[0]).component
     return (
-      <Preview style={coverLetter.style} maxPages={1}>
-        <T profile={profile} data={coverLetter.data} />
-      </Preview>
+      <>
+        <Preview style={coverLetter.style} maxPages={1} controls={<EditButtonsToggle />}>
+          {/* 开着编辑按钮时：信件正文旁边有铅笔，点了打开 Edit letter 弹窗；头像圆圈可以点着换照片。关掉就是干净的成品样子 */}
+          <T
+            profile={profile}
+            data={coverLetter.data}
+            onPickPhoto={showEdit ? photoPicker.pick : undefined}
+            onEditSection={showEdit ? () => editLetter(true) : undefined}
+          />
+        </Preview>
+        {/* 文件输入框和剪裁弹窗放在预览纸张外面：纸张有缩放，也会参与分页测量 */}
+        {photoPicker.element}
+      </>
     )
   }
   const tpl = resumeTemplates.find((t) => t.id === resume.templateId) ?? resumeTemplates[0]
@@ -40,18 +70,7 @@ function DocumentPreview({ doc }: { doc: DocType }) {
       style={resume.style}
       maxPages={2}
       fullBleedTop={tpl.fullBleedTop}
-      controls={
-        // 预览里区块旁边的铅笔按钮：显示 / 隐藏。只放图标：开着是绿色铅笔，关掉变灰
-        <button
-          type="button"
-          className={`preview-toggle${showEdit ? ' active' : ''}`}
-          aria-pressed={showEdit}
-          aria-label={showEdit ? 'Hide edit buttons in the preview' : 'Show edit buttons in the preview'}
-          onClick={() => setShowEdit(!showEdit)}
-        >
-          <Pencil size={14} />
-        </button>
-      }
+      controls={<EditButtonsToggle />}
     >
       {/* 区块里必填项没填时用占位文字顶上；开着编辑按钮时，点区块旁边的铅笔打开它的编辑弹窗 */}
       <T profile={profile} data={withSectionPlaceholders(resume.data)} onEditSection={showEdit ? editSection : undefined} />
@@ -182,8 +201,9 @@ export default function App() {
         <main className="preview-area">
           <DocumentPreview doc={docType} />
         </main>
-        {/* 区块编辑弹窗：侧栏和预览里的铅笔按钮共用，放在这里，切到 Style 也能打开 */}
+        {/* 区块编辑弹窗、Edit letter 弹窗：侧栏和预览里的铅笔按钮共用，放在这里，切到 Style 也能打开 */}
         <SectionEditorHost />
+        <LetterEditorHost />
       </div>
     </div>
   )

@@ -11,7 +11,7 @@ import {
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, List, Plus, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, Eye, EyeOff, List, Plus, Trash2, type LucideIcon } from 'lucide-react'
 import { LinkHint, TextArea, TextInput } from '../components/fields'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Select from '../components/Select'
@@ -21,7 +21,7 @@ import { useStore } from '../store'
 import { useUi } from '../uiStore'
 import type { BulletStyle, ResumeSection, SectionKind } from '../types'
 import ProfileEditor from './ProfileEditor'
-import { SECTION_PLACEHOLDERS as PH, entryLabels, hasLinks } from '../sectionLabels'
+import { SECTION_PLACEHOLDERS as PH, entryLabels } from '../sectionLabels'
 
 const KIND_LABEL: Record<SectionKind, string> = {
   text: 'Paragraph',
@@ -54,8 +54,8 @@ function move<T>(arr: T[], i: number, d: number): T[] {
 
 
 /**
- * Details 的要点符号选择（放在 Details 标签右边）：一个小按钮，列表图标 + 当前选中的符号和名字（如 “• Dot”）+ 下拉箭头，
- * 不用点开就知道现在用的是哪个；点开是常用符号菜单，当前用的那个高亮。
+ * Details 的要点符号选择（放在 Details 标签右边）：一个小按钮，列表图标 + 当前选中的符号（如 “•”；None 没有符号就只有图标），
+ * 不用点开就知道现在用的是哪个，名字只在菜单里显示；点开是常用符号菜单，当前用的那个高亮。
  * 每个条目单独设置：只改正在编辑的这一条，不影响同一区块里的其他条目。
  * 菜单用 position: fixed 按按钮位置摆放，不会被编辑弹窗的滚动区裁掉；下方放不下时往上弹
  */
@@ -110,11 +110,7 @@ function BulletPicker({ value, onChange }: { value: BulletStyle | undefined; onC
         onClick={toggle}
       >
         <List size={12} />
-        <span className="bullet-picker-current">
-          {current.symbol && <span className="bullet-picker-symbol">{current.symbol}</span>}
-          {current.label}
-        </span>
-        <ChevronDown size={11} className="bullet-picker-caret" />
+        {current.symbol && <span className="bullet-picker-current">{current.symbol}</span>}
       </button>
       {open && (
         <div className="bullet-menu" role="menu" style={pos}>
@@ -164,8 +160,8 @@ function SectionContent({ section, patch }: { section: ResumeSection; patch: (p:
               {section.kind === 'detailed' && (
                 <TextInput label="Sub label (optional, italic)" placeholder={PH.itemSublabel} value={it.sublabel ?? ''} onChange={(sublabel) => setItem(it.id, { sublabel })} />
               )}
-              {section.kind === 'detailed' && hasLinks(section) && (
-                <TextArea label={<>Links (blank line between items; <LinkHint />)</>} className="details-input" placeholder={PH.links} value={it.links ?? ''} onChange={(links) => setItem(it.id, { links })} />
+              {section.kind === 'detailed' && (
+                <TextArea label={<>Links (optional; blank line between items; <LinkHint />)</>} className="details-input" placeholder={PH.links} value={it.links ?? ''} onChange={(links) => setItem(it.id, { links })} />
               )}
               {section.kind === 'list' ? (
                 <TextArea label="Details" className="details-input" placeholder={PH.itemText} value={it.text} onChange={(text) => setItem(it.id, { text })} />
@@ -216,9 +212,6 @@ function SectionContent({ section, patch }: { section: ResumeSection; patch: (p:
             </div>
             <TextInput label={labels.title} value={e.title} placeholder={labels.titlePh} onChange={(title) => setEntry(e.id, { title })} />
             <TextInput label={labels.subtitle} value={e.subtitle} placeholder={labels.subtitlePh} onChange={(subtitle) => setEntry(e.id, { subtitle })} />
-            {hasLinks(section) && (
-              <TextArea label={<>Links (blank line between items; <LinkHint />)</>} className="details-input" placeholder={PH.links} value={e.links ?? ''} onChange={(links) => setEntry(e.id, { links })} />
-            )}
             {/* 不用 <label> 包：里面有切换按钮，点按钮不应该跳到输入框 */}
             <div className="field">
               <div className="field-head">

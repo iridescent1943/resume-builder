@@ -179,7 +179,7 @@
   font-style: italic;
   color: #555;
 }
-/* Projects 的 Links 一行：比正文略小、灰色，链接本身带下划线 */
+/* Detailed list 的 Links：跟在标签后面同一行，前面一个小链接图标；比正文略小、灰色，链接本身带下划线 */
 .rc-links {
   font-size: 0.95em;
   color: #555;

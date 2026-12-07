@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { styleToCssVars } from '../templates/registry'
+import { applyPagePush } from './paginate'
 import type { DocStyle } from '../types'
 
 const PX_PER_MM = 96 / 25.4
@@ -40,13 +41,33 @@ export default function Preview({ style, maxPages, fullBleedTop = false, control
   const [fitHeight, setFitHeight] = useState(1)
   const scale = Math.min(fitWidth, zoom === 'fit' ? fitHeight : zoom)
 
+  // 两种情况下，第一页内容都在距纸张顶部 (297 - 下边距) 处结束；
+  // 之后每页可用高度为 297 - 2 × 上下边距
+  const firstBreakMm = A4_HEIGHT_MM - style.marginY
+  const usableMm = A4_HEIGHT_MM - style.marginY * 2
+  const contentTopMm = fullBleedTop ? 0 : style.marginY
+
+  // 内容一变（文字、字号、行距……）就重新模拟打印分页（见 paginate.ts），再量内容高度算页数。
+  // 推移只改 style 属性，MutationObserver 不监听 style，不会自己触发自己
   useLayoutEffect(() => {
     const el = contentRef.current
     if (!el) return
-    const ro = new ResizeObserver(() => setContentHeight(el.offsetHeight))
+    let frame = 0
+    const update = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => setContentHeight(applyPagePush(el, { contentTopMm, firstBreakMm, usableMm })))
+    }
+    update()
+    const ro = new ResizeObserver(update)
     ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
+    const mo = new MutationObserver(update)
+    mo.observe(el, { childList: true, subtree: true, characterData: true, attributeFilter: ['class'] })
+    return () => {
+      cancelAnimationFrame(frame)
+      ro.disconnect()
+      mo.disconnect()
+    }
+  }, [contentTopMm, firstBreakMm, usableMm])
 
   // 量出预览区能放下多大的纸（只影响屏幕显示，打印仍是原尺寸）
   useLayoutEffect(() => {
@@ -69,11 +90,6 @@ export default function Preview({ style, maxPages, fullBleedTop = false, control
     return () => ro.disconnect()
   }, [])
 
-  // 两种情况下，第一页内容都在距纸张顶部 (297 - 下边距) 处结束；
-  // 之后每页可用高度为 297 - 2 × 上下边距
-  const firstBreakMm = A4_HEIGHT_MM - style.marginY
-  const usableMm = A4_HEIGHT_MM - style.marginY * 2
-  const contentTopMm = fullBleedTop ? 0 : style.marginY
   const contentBottomMm = contentTopMm + contentHeight / PX_PER_MM
   const pages = 1 + Math.max(0, Math.ceil((contentBottomMm - firstBreakMm - 0.5) / usableMm))
   const tooLong = pages > maxPages

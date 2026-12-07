@@ -47,12 +47,6 @@ export function entryLabels(section: ResumeSection) {
   return ENTRY_LABELS.find((l) => l.match.test(t)) ?? ENTRY_LABELS.find((l) => l.icon === section.icon) ?? DEFAULT_ENTRY_LABELS
 }
 
-/**
- * Projects 类区块（标题里有 project / portfolio，或用了 Projects 图标）：subtitle / Sub label 下面多一栏 Links。
- * 编辑区和模版都用它判断，区块改名不再是 Projects 时，Links 一起隐藏（数据保留，改回来还在）
- */
-export const hasLinks = (section: ResumeSection) => /\b(project|portfolio)/.test(section.title.toLowerCase()) || section.icon === 'project'
-
 /** Links 拆成一条条：和 Details 一样空一行分隔（只换一行也算分开），模版里排成一行，用圆点 “•” 隔开 */
 export const linkItems = (links: string | undefined) =>
   (links ?? '')

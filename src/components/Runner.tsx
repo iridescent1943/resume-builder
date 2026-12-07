@@ -60,14 +60,21 @@ function spawnShrooms(startX: number, stopX: number): Shroom[] {
   const start = startX + 90
   const end = stopX - SPEED * TALK_DELAY
   const span = Math.max(0, end - start)
-  // 至少 3 个，地方够宽就多摆一个；相邻蘑菇至少隔 60px，才来得及一个一个踩
+  // 至少 3 个，地方够宽就多摆一个
   const count = span > 640 ? 4 : 3
-  const spacing = Math.max(60, span / count)
-  return Array.from({ length: count }, (_, i) => ({
-    id: nextId++,
-    x: start + spacing * (i + 0.5 + (Math.random() - 0.5) * 0.3),
-    squashedAt: null,
-  }))
+  // 间距要明显有远有近：用一组差别很大的比例（打乱顺序、再加一点随机）分配蘑菇之间的空隙
+  const ratios = (count === 4 ? [0.45, 1, 1.75] : [0.5, 1.6])
+    .map((r) => r * (0.9 + Math.random() * 0.2))
+    .sort(() => Math.random() - 0.5)
+  const lead = span * 0.1 // 第一个蘑菇离出发点留一小段
+  const rest = span - lead
+  const total = ratios.reduce((a, b) => a + b, 0)
+  const xs = [start + lead]
+  for (const r of ratios) {
+    // 相邻蘑菇至少隔 60px，才来得及一个一个踩
+    xs.push(xs[xs.length - 1] + Math.max(60, (rest * r) / total))
+  }
+  return xs.map((x) => ({ id: nextId++, x, squashedAt: null }))
 }
 
 const talkElapsed = (s: Scene) => (s.talkAt === null ? -1 : s.time - s.talkAt)
