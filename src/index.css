@@ -333,7 +333,7 @@ textarea {
   height: 34px;
   padding: 0 12px;
 }
-/* Export / Import JSON：次要操作，无边框，灰色文字（和未选中的 COVER LETTER 一样），悬停出现浅灰底 */
+/* Export / Import Data：次要操作，无边框，灰色文字（和未选中的 COVER LETTER 一样），悬停出现浅灰底 */
 .topbar-actions .ghost-btn {
   border-color: transparent;
   background: none;
@@ -574,6 +574,10 @@ textarea {
 .group-head .group-title {
   margin: 0;
 }
+/* 标题行里的文字按钮（Letter 旁边的 Click to write）：不用往左挪，和标题隔开一点 */
+.group-head .text-btn {
+  margin-left: 4px;
+}
 .photo-input {
   display: flex;
   align-items: center;
@@ -650,7 +654,7 @@ textarea {
 .photo-error {
   display: block;
   margin-top: 4px;
-  color: #dc2626;
+  color: #ea580c;
   font-size: 12px;
 }
 .format-bar {
@@ -668,6 +672,71 @@ textarea {
   resize: none;
   overflow-y: auto;
   line-height: 1.5;
+}
+/* 所见即所得的信件输入框（editor/LetterRichInput.tsx）：外观和其他输入框一样；
+   段落之间空一点，列表紧跟在前一段后面，和信件模板的排法一致 */
+.letter-rich {
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.letter-rich:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+.letter-rich p {
+  margin: 0 0 0.8em;
+}
+.letter-rich p:has(+ ul, + ol) {
+  margin-bottom: 0;
+}
+.letter-rich ul,
+.letter-rich ol {
+  margin: 0 0 0.8em;
+  padding-left: 1.5em;
+}
+/* 圆点符号、编号样式：工具栏里选，变量设在编辑框上（letterListVars），和信件模板一样 */
+.letter-rich ul {
+  list-style-type: var(--bullet, disc);
+}
+.letter-rich ol {
+  list-style-type: var(--numbering, decimal);
+}
+/* Edit letter 工具栏的圆点列表菜单最后一项 Remove list：和上面的符号隔一条线 */
+.bullet-menu .bullet-menu-remove {
+  margin-top: 4px;
+  border-top: 1px solid #f3f4f6;
+  border-radius: 0 0 5px 5px;
+  color: #6b7280;
+}
+/* 链接：和正文同色，只加下划线（和信件预览里的链接一样） */
+.letter-rich a {
+  color: inherit;
+  text-decoration: underline;
+}
+/* 勾了“显示链接图标”的链接：文字前面一个小链接图标（lucide 的 link 图标），和预览里的一样 */
+.letter-rich a[data-icon]::before {
+  content: '';
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  margin-right: 0.3em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+/* 鼠标移到链接上：淡淡的底色，配合悬停提示（网址 + ⌘ / Ctrl + 点击打开） */
+.letter-rich a:hover {
+  background: #f3f4f6;
+  border-radius: 2px;
+}
+/* 格式按钮：光标所在的文字已经是这种格式时高亮 */
+.format-bar .icon-btn.active {
+  background: #eef0f3;
+  color: #111827;
 }
 .card {
   background: #fff;
@@ -752,8 +821,8 @@ textarea {
   color: #111827;
 }
 .icon-btn.danger:hover {
-  background: #fef2f2;
-  color: #dc2626;
+  background: #fff7ed;
+  color: #ea580c;
 }
 /* 不能用的按钮（第一个不能上移、最后一个不能下移）：变淡，悬停也没有反馈 */
 .icon-btn:disabled {
@@ -891,6 +960,76 @@ textarea {
   font-size: 12px;
   color: #6b7280;
 }
+/* Detailed list 的 Links（editor/LinksInput.tsx）：外面一个和输入框一样的框（同样的边框、圆角、最小高度），
+   里面每个链接是一个浅色小标签（浅蓝灰底 + 细边，和白色的框区分开）：文字 + 改 / 删两个小图标，放不下就换行 */
+.links-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 3px 4px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+/* 最后面的 “Click to add a link”：像输入框的占位文字（浅灰），占满这一行剩下的地方；
+   宽度从 0 起算，不会自己挤到下一行。剩下的地方放不下整句时把文字藏起来（容器查询），不显示半截 */
+.links-box-add {
+  flex: 1 1 0;
+  min-width: 0;
+  align-self: stretch;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: #9ca3af;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+  container-type: inline-size;
+}
+@container (max-width: 120px) {
+  .links-box-add span {
+    visibility: hidden;
+  }
+}
+.link-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 1px 1px 1px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #374151;
+  font-size: 13px;
+  cursor: default;
+}
+.link-chip-label {
+  overflow: hidden;
+  margin-right: 2px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.link-chip .icon-btn {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+}
+/* 铅笔：悬停时浅绿底、绿色图标 */
+.link-chip .icon-btn:hover {
+  background: #f0fdf4;
+  color: var(--ui-accent);
+}
+/* 垃圾桶：悬停时浅橙底、橙色图标（要写明颜色，不然会沿用上面铅笔的绿色） */
+.link-chip .icon-btn.danger:hover {
+  background: #fff7ed;
+  color: #ea580c;
+}
 /* Bullet 选择：浅边框的小按钮，列表图标 + 当前符号，点开是常用符号菜单 */
 .bullet-picker {
   position: relative;
@@ -926,7 +1065,7 @@ textarea {
   color: var(--ui-accent);
 }
 .bullet-menu {
-  position: fixed; /* 具体位置由 BulletPicker 按按钮算好；fixed 不会被弹窗滚动区裁掉 */
+  position: fixed; /* 具体位置由 ListStylePicker 按按钮算好；fixed 不会被弹窗滚动区裁掉 */
   z-index: 10;
   min-width: 150px;
   padding: 4px;
@@ -962,7 +1101,7 @@ textarea {
   font-weight: 600;
 }
 .bullet-menu-symbol {
-  width: 14px;
+  width: 16px;
   text-align: center;
 }
 /* 编辑弹窗里所有多行文本框（经历 Details、列表项 Details、段落 Text）统一用这个样式，
@@ -1120,6 +1259,87 @@ textarea {
 .confirm-message b {
   color: #111827;
 }
+/* Add link 弹窗的 URL 标题行：URL 后面紧跟 Show link icon? + 小开关 */
+.field > .link-url-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.link-icon-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px; /* 文字和 (optional) 同样大小、颜色 */
+  cursor: pointer;
+}
+/* 小开关（如 Add link 的 Show link icon?）：没有边框的浅灰胶囊 + 白色圆点；
+   打开时和 Content / Style 选中的那一半一样（浅绿底 + 浅绿细边），圆点变成偏灰的柔和绿（不刺眼）、滑到右边。
+   做得比标签文字还矮，不会碰到下面输入框的边线 */
+input.switch {
+  appearance: none;
+  flex: none;
+  position: relative;
+  width: 20px;
+  height: 11px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: #e5e7eb;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+input.switch::after {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 1.5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+  transition: transform 0.15s;
+}
+input.switch:hover {
+  background: #d1d5db;
+}
+input.switch:checked {
+  background: #f0fdf4;
+  box-shadow: inset 0 0 0 1px #bbf7d0;
+}
+input.switch:checked::after {
+  transform: translateX(9px);
+  background: #7cbf94;
+  box-shadow: none;
+}
+/* Add link 的 URL 输入框：打开 Show link icon? 时左边显示链接图标（和插进信里的效果一样，提前预览） */
+.url-input {
+  position: relative;
+}
+.url-input-icon {
+  position: absolute;
+  top: 50%;
+  left: 9px;
+  transform: translateY(-50%);
+  color: #374151;
+  pointer-events: none;
+}
+.url-input.with-icon input {
+  padding-left: 28px;
+}
+/* 输入框下面的错误提示（如网址不对），输入框边框也变成橙色；和 Reset style 同一种橙色 */
+input[aria-invalid='true'] {
+  border-color: #ea580c;
+}
+input[aria-invalid='true']:focus-visible {
+  outline-color: #ea580c;
+}
+.field > .field-error {
+  display: block;
+  margin-top: 4px;
+  color: #ea580c;
+  font-size: 12px;
+}
 .modal-actions {
   display: flex;
   justify-content: flex-end;
@@ -1262,9 +1482,9 @@ textarea {
   margin: 0 8px;
   font-weight: 700;
 }
-/* 超过建议页数：文字变红（点保持灰色） */
+/* 超过建议页数：文字变橙色（和 Reset style、错误提示同一种橙色；点保持灰色） */
 .page-count.warn {
-  color: #b91c1c;
+  color: #ea580c;
 }
 .page-count.warn::before {
   color: #6b7280;
@@ -1350,15 +1570,6 @@ textarea {
 .doc-link.url-link {
   text-decoration: none;
   cursor: pointer;
-}
-/* 输入框标签里的写法示例（如链接的 [text](URL)）：浅灰底的等宽小块，一眼看出是要照着打的 */
-.hint-code {
-  padding: 0 4px;
-  border-radius: 4px;
-  background: #f3f4f6;
-  color: #374151;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
 }
 
 /* 预览顶栏：缩放选项左边的开关（如 Edit buttons），样式和缩放按钮一样 */

@@ -4,6 +4,7 @@ import type {
   DocStyle,
   Entry,
   ListItem,
+  NumberingStyle,
   Profile,
   ResumeData,
   ResumeSection,
@@ -116,6 +117,15 @@ export const BULLETS: { value: BulletStyle; symbol: string; label: string }[] = 
   { value: 'triangle', symbol: '▸', label: 'Triangle' },
   { value: 'arrow', symbol: '→', label: 'Arrow' },
   { value: 'check', symbol: '✓', label: 'Check' },
+]
+
+/** 求职信编号列表可选的样式（Edit letter 工具栏的编号列表菜单、模板都从这里读） */
+export const NUMBERINGS: { value: NumberingStyle; symbol: string; label: string }[] = [
+  { value: 'decimal', symbol: '1.', label: 'Numbers' },
+  { value: 'lower-alpha', symbol: 'a.', label: 'Lowercase letters' },
+  { value: 'upper-alpha', symbol: 'A.', label: 'Uppercase letters' },
+  { value: 'lower-roman', symbol: 'i.', label: 'Lowercase Roman' },
+  { value: 'upper-roman', symbol: 'I.', label: 'Uppercase Roman' },
 ]
 
 export const bulletSymbol = (b: BulletStyle | undefined) => BULLETS.find((x) => x.value === b)?.symbol ?? ''

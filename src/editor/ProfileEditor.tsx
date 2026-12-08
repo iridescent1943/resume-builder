@@ -1,7 +1,9 @@
 import { ImagePlus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { Field, TextInput } from '../components/fields'
 import { PROFILE_PLACEHOLDERS as PH } from '../defaults'
 import { useStore } from '../store'
+import { URL_ERROR, isValidWebsite } from '../url'
 import { usePhotoPicker } from './photo'
 
 /** 头像照片：小圆形缩略图 + 上传 / 更换 / 删除 */
@@ -40,6 +42,25 @@ function PhotoInput() {
 }
 
 /**
+ * Website 输入框：离开输入框时检查是不是网址（见 url.ts），不是就用橙色提示；
+ * 提示出来以后边改边检查，改对了马上消失。还没离开过输入框时不提示，免得刚开始打字就报错
+ */
+function WebsiteInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [touched, setTouched] = useState(false)
+  return (
+    <TextInput
+      label="Website"
+      optional
+      placeholder={PH.website}
+      value={value}
+      onChange={onChange}
+      onBlur={() => setTouched(true)}
+      error={touched && !isValidWebsite(value) ? URL_ERROR : undefined}
+    />
+  )
+}
+
+/**
  * 个人信息在简历和求职信之间共用，但两边显示的栏目不同：
  * 求职信 = 显示 Photo（头像）和 Tagline（座右铭）；简历 = 显示 Job title（意向职位）；
  * 两边都有 Website，但分开填（求职信存在 letterWebsite），其余栏目两边共用
@@ -65,9 +86,9 @@ export default function ProfileEditor({ forCoverLetter = false }: { forCoverLett
       <TextInput label="Email" placeholder={PH.email} value={profile.email} onChange={(email) => setProfile({ email })} />
       {/* 网址两边分开填：简历和求职信可以放不同的链接 */}
       {forCoverLetter ? (
-        <TextInput label="Website" optional placeholder={PH.website} value={profile.letterWebsite ?? ''} onChange={(letterWebsite) => setProfile({ letterWebsite })} />
+        <WebsiteInput key="letter" value={profile.letterWebsite ?? ''} onChange={(letterWebsite) => setProfile({ letterWebsite })} />
       ) : (
-        <TextInput label="Website" optional placeholder={PH.website} value={profile.website} onChange={(website) => setProfile({ website })} />
+        <WebsiteInput key="resume" value={profile.website} onChange={(website) => setProfile({ website })} />
       )}
     </div>
   )

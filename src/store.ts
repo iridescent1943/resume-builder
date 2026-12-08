@@ -10,6 +10,7 @@ import {
   moveBulletToEntries,
   upgradeEntries,
 } from './defaults'
+import { removeLinkIcons } from './sectionLabels'
 import type {
   CoverLetterData,
   DocStyle,
@@ -30,7 +31,7 @@ interface AppState {
   profile: Profile
   coverLetter: DocState<CoverLetterData>
   resume: DocState<ResumeData>
-  /** 预览里每个区块旁边的编辑（铅笔）按钮是否显示，预览顶栏的开关；界面偏好，不随 Export JSON 导出 */
+  /** 预览里每个区块旁边的编辑（铅笔）按钮是否显示，预览顶栏的开关；界面偏好，不随 Export Data 导出 */
   showEditButtons: boolean
 
   setDocType: (t: DocType) => void
@@ -105,7 +106,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'resume-builder',
-      version: 25,
+      version: 27,
       // 旧版的默认值换成新的默认值；用户自己填过的内容不动
       migrate: (persisted, version) => {
         const st = persisted as typeof initial
@@ -192,6 +193,9 @@ export const useStore = create<AppState>()(
             if (d?.style?.fontFamily === fontFamily('Times New Roman')) d.style.fontFamily = fontFamily('Arial')
           }
         }
+        // 版本 26（已撤销）曾给 Links 每条的第一个链接加 "icon" 标记；版本 27：去掉这个标记，Links 恢复原样
+        // （链接图标还是模板里整组前面一个）。版本 26 没改过的数据里没有这个标记，什么都不会变
+        if (version < 27) removeLinkIcons(st?.resume?.data)
         return st
       },
     },

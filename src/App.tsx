@@ -1,7 +1,7 @@
-import { Download, FileDown, FileUp, Pencil } from 'lucide-react'
+import { Download, FileInput, FileOutput, Pencil } from 'lucide-react'
 import { useRef, useState } from 'react'
 import Preview from './components/Preview'
-import { PROFILE_PLACEHOLDERS, withPlaceholders } from './defaults'
+import { withPlaceholders } from './defaults'
 import { withSectionPlaceholders } from './sectionLabels'
 import Runner from './components/Runner'
 import { usePhotoPicker } from './editor/photo'
@@ -78,29 +78,38 @@ function DocumentPreview({ doc }: { doc: DocType }) {
   )
 }
 
+/** 文件名用的本地时间戳，精确到秒，如 2026-12-08-143005；放在文件名开头，按文件名排序就是时间顺序 */
+function fileStamp(d: Date) {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
+}
+
 export default function App() {
   // 旧版本存过 null（首页），兜底为 resume
   const docType = useStore((s) => s.docType) ?? 'resume'
   const setDocType = useStore((s) => s.setDocType)
-  const name = useStore((s) => s.profile.name).trim() || PROFILE_PLACEHOLDERS.name
   const importAll = useStore((s) => s.importAll)
   const [tab, setTab] = useState<'content' | 'style'>('content')
   const fileRef = useRef<HTMLInputElement>(null)
 
-  // 浏览器“另存为 PDF”时默认用 document.title 作为文件名
+  // 浏览器“另存为 PDF”时默认用 document.title 作为文件名：和 Export Data 一样是时间戳加文档类型，
+  // 如 2026-12-08-143005-resume、2026-12-08-143005-cover-letter
   const downloadPdf = () => {
     const prev = document.title
-    document.title = `${name.replace(/\s+/g, '_')}_${DOC_LABEL[docType].replace(' ', '_')}`
+    document.title = `${fileStamp(new Date())}-${docType === 'resume' ? 'resume' : 'cover-letter'}`
     window.print()
     document.title = prev
   }
 
+  // 导出的文件名是本地时间戳加 resume-data（精确到秒，如 2026-12-08-143005-resume-data.json），和 PDF 区分开；按文件名排序就是时间顺序，同一分钟内多次导出也不会重名；
+  // 文件里也记一个 exportedAt（ISO 时间），导入时用不到，不影响
   const exportJson = () => {
     const { profile, coverLetter, resume } = useStore.getState()
-    const blob = new Blob([JSON.stringify({ profile, coverLetter, resume }, null, 2)], { type: 'application/json' })
+    const now = new Date()
+    const blob = new Blob([JSON.stringify({ exportedAt: now.toISOString(), profile, coverLetter, resume }, null, 2)], { type: 'application/json' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = 'resume-builder-data.json'
+    a.download = `${fileStamp(now)}-resume-data.json`
     a.click()
     URL.revokeObjectURL(a.href)
   }
@@ -157,10 +166,10 @@ export default function App() {
           <div className="topbar-actions">
             {/* 次要操作：无边框的文字按钮；主要操作 Download PDF：实心绿色 */}
             <button className="ghost-btn" title="Save all your content to a file" onClick={exportJson}>
-              <FileDown size={15} /> Export JSON
+              <FileOutput size={15} /> Export Data
             </button>
             <button className="ghost-btn" title="Load content from a saved file" onClick={() => fileRef.current?.click()}>
-              <FileUp size={15} /> Import JSON
+              <FileInput size={15} /> Import Data
             </button>
             <input
               ref={fileRef}

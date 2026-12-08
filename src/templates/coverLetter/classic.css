@@ -1,19 +1,29 @@
 .clc {
   display: grid;
   grid-template-columns: 30% 1fr;
+  grid-template-areas:
+    'side header'
+    '.    letter';
   column-gap: 6mm; /* 左栏联系方式和右栏正文之间的距离 */
+  row-gap: 8mm; /* 页眉和正文之间的距离 */
+}
+/* 联系方式和页眉在同一行，各自在这一行里上下居中：哪边更高（联系方式多、地址折行，或名字折行、座右铭长），
+   另一边就以它为准居中，中线总是对齐 */
+.clc-side {
+  grid-area: side;
+  align-self: center;
+}
+.clc-letter {
+  grid-area: letter;
 }
 
 .clc-contacts {
   list-style: none;
   margin: 0;
   padding: 0;
-  /* 和右边页眉（头像 32mm 高）上下居中对齐，不再贴着顶部 */
   display: flex;
   flex-direction: column;
-  justify-content: center;
   gap: 2mm;
-  min-height: 32mm;
   font-size: 0.95em; /* 联系方式比正文略小一点 */
 }
 .clc-contacts li {
@@ -39,10 +49,11 @@
 }
 
 .clc-header {
+  grid-area: header;
+  align-self: center;
   display: flex;
   align-items: center;
   gap: 6mm;
-  margin-bottom: 8mm;
 }
 .clc-avatar {
   flex: none;
@@ -139,6 +150,15 @@
 .clc-body ol {
   margin: 0;
   padding-left: 5mm;
+}
+/* 圆点符号、编号样式在 Edit letter 里选，变量设在 .clc-body 上（letterListVars）；圆点选 None 时不留缩进 */
+.clc-body ul {
+  padding-left: var(--bullet-indent, 5mm);
+  list-style-type: var(--bullet, disc);
+}
+.clc-body ol {
+  padding-left: var(--numbering-indent, 5mm);
+  list-style-type: var(--numbering, decimal);
 }
 .clc-body li::marker {
   color: var(--accent);

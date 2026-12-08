@@ -2,19 +2,16 @@ import type { ReactNode } from 'react'
 
 /** 小型表单组件，保持各编辑器写法一致 */
 
-/** 链接写法提示，放在 Links 输入框的标签里（Details 也支持链接，只是不再提示）（链接的解析见 templates/richText.tsx） */
-export const LinkHint = () => (
-  <>
-    use <code className="hint-code">[text](URL)</code> to add a link
-  </>
-)
-
-export function Field({ label, optional, children }: { label: ReactNode; optional?: boolean; children: ReactNode }) {
+/**
+ * optional：标签后面的浅灰括号提示。true = “(optional)”；
+ * 也可以传文字，如 'optional, bold' 显示成 “(optional, bold)”，颜色和 “(optional)” 一样
+ */
+export function Field({ label, optional, children }: { label: ReactNode; optional?: boolean | string; children: ReactNode }) {
   return (
     <label className="field">
       <span>
         {label}
-        {optional && <em className="optional-mark"> (optional)</em>}
+        {optional && <em className="optional-mark"> ({optional === true ? 'optional' : optional})</em>}
       </span>
       {children}
     </label>
@@ -27,17 +24,23 @@ export function TextInput({
   onChange,
   placeholder,
   optional,
+  error,
+  onBlur,
 }: {
   label: ReactNode
   value: string
   onChange: (v: string) => void
   placeholder?: string
-  /** 选填：标签后加灰色 “(optional)”；没标的就是必填项（没填时由占位文字顶上） */
-  optional?: boolean
+  /** 选填：标签后加浅灰 “(optional)”（传文字就显示那段文字）；没标的就是必填项（没填时由占位文字顶上） */
+  optional?: boolean | string
+  /** 有内容时输入框边框变橙色，下面显示这行橙色提示 */
+  error?: string
+  onBlur?: () => void
 }) {
   return (
     <Field label={label} optional={optional}>
-      <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <input value={value} placeholder={placeholder} aria-invalid={!!error} onChange={(e) => onChange(e.target.value)} onBlur={onBlur} />
+      {error && <span className="field-error">{error}</span>}
     </Field>
   )
 }

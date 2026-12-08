@@ -26,8 +26,11 @@
   text-transform: uppercase;
   color: var(--ink);
 }
+/* 名字 → 意向职位 → 联系方式：三行之间的空隙一样（都是 2mm）；
+   这两行的行高固定，不跟着 Style 里的行距变，免得行距调大后空隙又不一样 */
 .rp-tagline {
-  margin-top: 1mm;
+  margin-top: 2mm;
+  line-height: 1.2;
   font-size: 1.2em;
   font-weight: 700;
   text-transform: uppercase;
@@ -45,6 +48,7 @@
 }
 .rp-contact {
   margin-top: 2mm;
+  line-height: 1.2;
   font-size: 0.95em;
   color: var(--muted);
 }

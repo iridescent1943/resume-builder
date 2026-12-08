@@ -108,7 +108,7 @@ export default function Preview({ style, maxPages, fullBleedTop = false, control
           宽度固定为预览区能放下的最大纸张宽度，不跟着 Fit / 50% / 75% / 100% 变，切换时这一行不会移动 */}
       <div className="page-status app-chrome" style={{ width: `${A4_WIDTH_MM * fitWidth}mm` }}>
         <span className="preview-title">Preview</span>
-        {/* 页数标签：超过建议页数时变红 */}
+        {/* 页数标签：超过建议页数时变橙色 */}
         <span className={`page-count ${tooLong ? 'warn' : ''}`}>
           {pages} {pages === 1 ? 'Page' : 'Pages'}
           {tooLong && ` · Max ${maxPages} recommended`}

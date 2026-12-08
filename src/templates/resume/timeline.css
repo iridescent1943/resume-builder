@@ -22,16 +22,16 @@
   text-transform: none;
   letter-spacing: normal;
 }
-/* 意向职位：对应 Simple 名字下面那行网址 */
+/* 意向职位：对应 Simple 名字下面那行网址。名字 → 意向职位 → 联系方式之间的空隙一样（都是 2.5mm） */
 .rt .rp-tagline {
-  margin-top: 1mm;
+  margin-top: 2.5mm;
   font-size: 1.25em;
   font-weight: 400;
   text-transform: none;
   color: #fff;
 }
 .rt .rp-contact {
-  margin-top: 3mm;
+  margin-top: 2.5mm;
   font-size: 1.15em;
   color: #fff;
 }

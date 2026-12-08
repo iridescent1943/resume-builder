@@ -11,15 +11,17 @@ import {
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowDown, ArrowUp, Eye, EyeOff, List, Plus, Trash2, type LucideIcon } from 'lucide-react'
-import { LinkHint, TextArea, TextInput } from '../components/fields'
+import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, type LucideIcon } from 'lucide-react'
+import { TextArea, TextInput } from '../components/fields'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Select from '../components/Select'
 import { BULLETS, newEntry, newListItem, newSection } from '../defaults'
 import { DEFAULT_ICON, ICON_OPTIONS, suggestIcon } from '../icons'
 import { useStore } from '../store'
 import { useUi } from '../uiStore'
-import type { BulletStyle, ResumeSection, SectionKind } from '../types'
+import type { ResumeSection, SectionKind } from '../types'
+import LinksInput from './LinksInput'
+import ListStylePicker from './ListStylePicker'
 import ProfileEditor from './ProfileEditor'
 import { SECTION_PLACEHOLDERS as PH, entryLabels } from '../sectionLabels'
 
@@ -53,90 +55,6 @@ function move<T>(arr: T[], i: number, d: number): T[] {
 }
 
 
-/**
- * Details 的要点符号选择（放在 Details 标签右边）：一个小按钮，列表图标 + 当前选中的符号（如 “•”；None 没有符号就只有图标），
- * 不用点开就知道现在用的是哪个，名字只在菜单里显示；点开是常用符号菜单，当前用的那个高亮。
- * 每个条目单独设置：只改正在编辑的这一条，不影响同一区块里的其他条目。
- * 菜单用 position: fixed 按按钮位置摆放，不会被编辑弹窗的滚动区裁掉；下方放不下时往上弹
- */
-function BulletPicker({ value, onChange }: { value: BulletStyle | undefined; onChange: (b: BulletStyle) => void }) {
-  const bullet = value ?? 'none'
-  // null = 菜单关着；否则是菜单的位置
-  const [pos, setPos] = useState<CSSProperties | null>(null)
-  const open = pos !== null
-  const rootRef = useRef<HTMLSpanElement>(null)
-  const btnRef = useRef<HTMLButtonElement>(null)
-
-  const toggle = () => {
-    if (open) return setPos(null)
-    const r = btnRef.current?.getBoundingClientRect()
-    if (!r) return
-    const MENU_H = 330 // 菜单大致高度（提示 + 8 个选项）
-    const right = window.innerWidth - r.right
-    const below = window.innerHeight - r.bottom
-    setPos(below < MENU_H && r.top > below ? { right, bottom: window.innerHeight - r.top + 4 } : { right, top: r.bottom + 4 })
-  }
-
-  // 点菜单外面、按 Esc、或滚动 / 改窗口大小（菜单会和按钮错位）时关闭
-  useEffect(() => {
-    if (!open) return
-    const close = () => setPos(null)
-    const onDown = (e: MouseEvent) => !rootRef.current?.contains(e.target as Node) && close()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && (e.preventDefault(), close()) // 只关菜单，不关整个编辑弹窗
-    const onScroll = (e: Event) => !rootRef.current?.contains(e.target as Node) && close()
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey, true)
-    document.addEventListener('scroll', onScroll, true)
-    window.addEventListener('resize', close)
-    return () => {
-      document.removeEventListener('mousedown', onDown)
-      document.removeEventListener('keydown', onKey, true)
-      document.removeEventListener('scroll', onScroll, true)
-      window.removeEventListener('resize', close)
-    }
-  }, [open])
-
-  const current = BULLETS.find((b) => b.value === bullet) ?? BULLETS[0]
-  return (
-    <span className="bullet-picker" ref={rootRef}>
-      <button
-        type="button"
-        className="bullet-picker-btn"
-        title="Bullet style"
-        aria-label={`Bullet style: ${current.label}`}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        ref={btnRef}
-        onClick={toggle}
-      >
-        <List size={12} />
-        {current.symbol && <span className="bullet-picker-current">{current.symbol}</span>}
-      </button>
-      {open && (
-        <div className="bullet-menu" role="menu" style={pos}>
-          <div className="bullet-menu-hint">Applies to this item</div>
-          {BULLETS.map((b) => (
-            <button
-              key={b.value}
-              type="button"
-              role="menuitemradio"
-              aria-checked={b.value === bullet}
-              className={b.value === bullet ? 'active' : ''}
-              onClick={() => {
-                onChange(b.value)
-                setPos(null)
-              }}
-            >
-              <span className="bullet-menu-symbol">{b.symbol}</span>
-              {b.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </span>
-  )
-}
-
 /** 区块里的具体内容（段落 / 列表项 / 经历条目）。改动通过 patch 交给外面（编辑弹窗里的草稿） */
 function SectionContent({ section, patch }: { section: ResumeSection; patch: (p: Partial<ResumeSection>) => void }) {
   if (section.kind === 'text') {
@@ -156,12 +74,12 @@ function SectionContent({ section, patch }: { section: ResumeSection; patch: (p:
         {items.map((it, i) => (
           <div className="item" key={it.id}>
             <div className="item-fields">
-              <TextInput label="Label (optional, bold)" placeholder={PH.itemLabel} value={it.label} onChange={(label) => setItem(it.id, { label })} />
+              <TextInput label="Label" optional="optional, bold" placeholder={PH.itemLabel} value={it.label} onChange={(label) => setItem(it.id, { label })} />
               {section.kind === 'detailed' && (
-                <TextInput label="Sub label (optional, italic)" placeholder={PH.itemSublabel} value={it.sublabel ?? ''} onChange={(sublabel) => setItem(it.id, { sublabel })} />
+                <TextInput label="Sub label" optional="optional, italic" placeholder={PH.itemSublabel} value={it.sublabel ?? ''} onChange={(sublabel) => setItem(it.id, { sublabel })} />
               )}
               {section.kind === 'detailed' && (
-                <TextArea label={<>Links (optional; blank line between items; <LinkHint />)</>} className="details-input" placeholder={PH.links} value={it.links ?? ''} onChange={(links) => setItem(it.id, { links })} />
+                <LinksInput value={it.links ?? ''} onChange={(links) => setItem(it.id, { links })} />
               )}
               {section.kind === 'list' ? (
                 <TextArea label="Details" className="details-input" placeholder={PH.itemText} value={it.text} onChange={(text) => setItem(it.id, { text })} />
@@ -170,7 +88,7 @@ function SectionContent({ section, patch }: { section: ResumeSection; patch: (p:
                 <div className="field">
                   <div className="field-head">
                     <span>Details (blank line between items)</span>
-                    <BulletPicker value={it.bullet} onChange={(bullet) => setItem(it.id, { bullet })} />
+                    <ListStylePicker options={BULLETS} value={it.bullet ?? 'none'} onChange={(bullet) => setItem(it.id, { bullet })} />
                   </div>
                   <textarea
                     className="details-input"
@@ -216,7 +134,7 @@ function SectionContent({ section, patch }: { section: ResumeSection; patch: (p:
             <div className="field">
               <div className="field-head">
                 <span>Details (blank line between items)</span>
-                <BulletPicker value={e.bullet} onChange={(bullet) => setEntry(e.id, { bullet })} />
+                <ListStylePicker options={BULLETS} value={e.bullet ?? 'none'} onChange={(bullet) => setEntry(e.id, { bullet })} />
               </div>
               <textarea
                 className="details-input"

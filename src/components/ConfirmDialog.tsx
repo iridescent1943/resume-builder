@@ -18,7 +18,7 @@ export default function ConfirmDialog({
   title: string
   children: ReactNode
   confirmLabel: string
-  /** 危险操作（如删除）：确认按钮用红色 */
+  /** 危险操作（如删除）：确认按钮用橙色 */
   danger?: boolean
   onConfirm: () => void
   onCancel: () => void
@@ -36,7 +36,13 @@ export default function ConfirmDialog({
     <dialog
       ref={ref}
       className="modal confirm-modal"
-      onClose={() => open && onCancel()}
+      // 弹窗可能套在别的弹窗里（如编辑区块时删除链接）：React 会把 close / cancel 事件沿组件树往上传，
+      // 不拦住的话外面的弹窗也会跟着关掉
+      onClose={(e) => {
+        e.stopPropagation()
+        if (open) onCancel()
+      }}
+      onCancel={(e) => e.stopPropagation()}
     >
       <div className="modal-body">
         <h2>{title}</h2>

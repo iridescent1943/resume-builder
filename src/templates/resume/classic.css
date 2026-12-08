@@ -51,7 +51,8 @@
 
 /* ---------- 时间轴 ---------- */
 .rc-body {
-  padding: 4mm 0 2mm var(--indent);
+  /* 和页眉的距离跟着 Paragraph spacing 变：默认 10pt ≈ 3.5mm，加 0.5mm 和原来固定的 4mm 基本一样；调到 0 也不会贴住页眉 */
+  padding: calc(var(--gap) + 0.5mm) 0 2mm var(--indent);
   /* 竖线用背景画，跨页时会自然延续 */
   background: linear-gradient(var(--line), var(--line)) no-repeat
     calc(var(--rail-x) - 0.25mm) 0 / 0.5mm 100%;
@@ -61,7 +62,7 @@
   margin-top: var(--gap);
 }
 .rc-section:first-child {
-  margin-top: 0;
+  margin-top: 0; /* 第一个区块和页眉的距离由 .rc-body 的 padding-top 控制 */
 }
 
 .rc-section h2 {

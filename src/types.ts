@@ -14,6 +14,8 @@ export interface DocStyle {
 }
 
 export type BulletStyle = 'dot' | 'circle' | 'square' | 'dash' | 'triangle' | 'arrow' | 'check' | 'none'
+/** 编号列表的样式：值就是 CSS 的 list-style-type（1. / a. / A. / i. / I.） */
+export type NumberingStyle = 'decimal' | 'lower-alpha' | 'upper-alpha' | 'lower-roman' | 'upper-roman'
 
 /** 个人信息：Cover Letter 和 Resume 共用 */
 export interface Profile {
@@ -35,6 +37,10 @@ export interface Profile {
 export interface CoverLetterData {
   /** 正文：空行分段 */
   body: string
+  /** 正文里圆点列表的符号（编号列表不受影响）；没设过 = 圆点 */
+  bullet?: BulletStyle
+  /** 正文里编号列表的样式；没设过 = 1. 2. 3. */
+  numbering?: NumberingStyle
 }
 
 // ---------- Resume ----------
