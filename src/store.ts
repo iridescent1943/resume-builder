@@ -50,8 +50,8 @@ const initial = {
   docType: 'resume' as DocType,
   profile: defaultProfile,
   coverLetter: { templateId: 'classic', style: defaultCoverLetterStyle, data: defaultCoverLetter },
-  resume: { templateId: 'classic', style: defaultResumeStyle, data: defaultResume },
-  showEditButtons: true,
+  resume: { templateId: 'simple', style: defaultResumeStyle, data: defaultResume },
+  showEditButtons: false,
 }
 
 // persist：所有内容自动存到 localStorage，刷新页面不会丢
@@ -106,7 +106,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'resume-builder',
-      version: 27,
+      version: 29,
       // 旧版的默认值换成新的默认值；用户自己填过的内容不动
       migrate: (persisted, version) => {
         const st = persisted as typeof initial
@@ -196,6 +196,10 @@ export const useStore = create<AppState>()(
         // 版本 26（已撤销）曾给 Links 每条的第一个链接加 "icon" 标记；版本 27：去掉这个标记，Links 恢复原样
         // （链接图标还是模板里整组前面一个）。版本 26 没改过的数据里没有这个标记，什么都不会变
         if (version < 27) removeLinkIcons(st?.resume?.data)
+        // 简历只留一个模版：原来的 Simple（classic）、Professional 删掉，Timeline 改名为 Simple（id 是 simple）
+        if (version < 28 && st?.resume) st.resume.templateId = 'simple'
+        // 预览里的编辑（铅笔）按钮默认改成关闭：旧数据里的开关也一起关掉
+        if (version < 29 && st) st.showEditButtons = false
         return st
       },
     },

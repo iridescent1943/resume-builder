@@ -1,14 +1,19 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { iconFor } from '../../icons'
 import SectionEditButton from '../SectionEditButton'
 import { bulletVars, detailItems } from '../../defaults'
-import type { ResumeData, ResumeSection } from '../../types'
+import type { Profile, ResumeData, ResumeSection } from '../../types'
 import { richText, urlText } from '../richText'
 import { linkItems } from '../../sectionLabels'
 import Links from '../Links'
 import type { TemplateProps } from '../registry'
-import './classic.css'
+import './simple.css'
 
+/**
+ * Resume · Simple
+ * - 页眉：主题色通栏 + 白字，名字、意向职位、一行联系方式（用 • 分隔）
+ * - 区块：左侧竖线时间轴，区块标题是大菱形图标，条目是小菱形
+ */
 
 function SectionBody({ section }: { section: ResumeSection }) {
   switch (section.kind) {
@@ -81,42 +86,45 @@ function SectionBody({ section }: { section: ResumeSection }) {
   }
 }
 
-/** 时间轴式的区块列表；Timeline 模版也复用这一部分 */
-export function ClassicBody({ data, onEditSection }: { data: ResumeData; onEditSection?: (id: string) => void }) {
+/** 页眉：名字、意向职位、一行联系方式 */
+function Header({ profile }: { profile: Profile }) {
+  const contacts = [profile.location, profile.phone, profile.email].filter(Boolean) as ReactNode[]
+  if (profile.website) contacts.push(urlText(profile.website))
   return (
-    <div className="rc-body">
-      {data.sections
-        .filter((s) => s.visible)
-        .map((s) => (
-          <section className="rc-section" key={s.id}>
-            <h2>
-              <span className="rc-icon" aria-hidden>
-                {createElement(iconFor(s.icon), { strokeWidth: 2 })}
-              </span>
-              {s.title}
-              {onEditSection && <SectionEditButton title={s.title} onClick={() => onEditSection(s.id)} />}
-            </h2>
-            <SectionBody section={s} />
-          </section>
-        ))}
-    </div>
+    <header className="rc-header">
+      <h1>{profile.name}</h1>
+      {profile.jobTitle && <div className="rc-tagline">{profile.jobTitle}</div>}
+      {contacts.length > 0 && (
+        <ul className="rc-contact">
+          {contacts.map((c, i) => (
+            <li key={i}>{c}</li>
+          ))}
+        </ul>
+      )}
+    </header>
   )
 }
 
-export default function ClassicResume({ profile, data, onEditSection }: TemplateProps<ResumeData>) {
+export default function SimpleResume({ profile, data, onEditSection }: TemplateProps<ResumeData>) {
   return (
     <div className="rc">
-      <header className="rc-header">
-        <h1>{profile.name}</h1>
-        {profile.website && <div className="rc-link">{urlText(profile.website)}</div>}
-        <dl className="rc-contact">
-          {profile.location && (<div><dt>Address</dt><dd>{profile.location}</dd></div>)}
-          {profile.phone && (<div><dt>Phone</dt><dd>{profile.phone}</dd></div>)}
-          {profile.email && (<div><dt>E-mail</dt><dd>{profile.email}</dd></div>)}
-        </dl>
-      </header>
-
-      <ClassicBody data={data} onEditSection={onEditSection} />
+      <Header profile={profile} />
+      <div className="rc-body">
+        {data.sections
+          .filter((s) => s.visible)
+          .map((s) => (
+            <section className="rc-section" key={s.id}>
+              <h2>
+                <span className="rc-icon" aria-hidden>
+                  {createElement(iconFor(s.icon), { strokeWidth: 2 })}
+                </span>
+                {s.title}
+                {onEditSection && <SectionEditButton title={s.title} onClick={() => onEditSection(s.id)} />}
+              </h2>
+              <SectionBody section={s} />
+            </section>
+          ))}
+      </div>
     </div>
   )
 }

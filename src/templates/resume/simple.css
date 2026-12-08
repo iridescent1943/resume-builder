@@ -1,5 +1,5 @@
 /*
- * Resume · Classic
+ * Resume · Simple
  * - 顶部通栏色块：用负 margin 抵消纸张边距，铺满整页宽度和第一页顶部
  * - 左侧竖线时间轴：区块标题是大菱形图标，条目是小菱形
  */
@@ -7,6 +7,7 @@
   --rail-x: 5mm; /* 竖线距内容左边缘的位置 */
   --indent: 15mm; /* 正文缩进 */
   --line: #d9d9d9;
+  color: #334155;
 }
 
 /* ---------- 页眉 ---------- */
@@ -16,30 +17,33 @@
   background: var(--accent);
   color: #fff;
 }
+/* 名字按输入原样显示（如 Alex Morgan），不转成全大写 */
 .rc-header h1 {
   margin: 0;
-  font-size: 3.4em;
+  font-size: 2.6em;
   font-weight: 800;
   line-height: 1.05;
 }
-.rc-link {
-  margin-top: 1mm;
-  font-size: 1.45em;
+/* 名字 → 意向职位 → 联系方式之间的空隙一样（都是 2.5mm）；
+   这两行的行高固定，不跟着 Style 里的行距变，免得行距调大后空隙又不一样 */
+.rc-tagline {
+  margin-top: 2.5mm;
+  line-height: 1.2;
+  font-size: 1.25em;
 }
+/* 联系方式排成一行，用 • 分隔 */
 .rc-contact {
-  margin: 3mm 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 2.5mm 0 0;
+  padding: 0;
+  list-style: none;
+  line-height: 1.2;
   font-size: 1.15em;
 }
-.rc-contact div {
-  display: flex;
-  gap: 2mm;
-  margin-bottom: 0.6mm;
-}
-.rc-contact dt {
-  font-weight: 700;
-}
-.rc-contact dd {
-  margin: 0;
+.rc-contact li + li::before {
+  content: '•';
+  margin: 0 2.5mm;
 }
 
 @media print {
