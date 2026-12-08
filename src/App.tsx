@@ -1,5 +1,6 @@
 import { Download, FileInput, FileOutput, Pencil } from 'lucide-react'
 import { useRef, useState } from 'react'
+import ConfirmDialog from './components/ConfirmDialog'
 import Preview from './components/Preview'
 import { withLetterPlaceholder, withPlaceholders } from './defaults'
 import { withSectionPlaceholders } from './sectionLabels'
@@ -84,6 +85,15 @@ function fileStamp(d: Date) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`
 }
 
+/** 文件名里的一段：去掉文件名不能用的字符，空格换成 -，如 “Software Engineer” → Software-Engineer */
+const fileNamePart = (s?: string) =>
+  (s ?? '')
+    .replace(/[\\/:*?"<>|]/g, ' ')
+    .trim()
+    .replace(/\s+/g, '-')
+
+const HIDE_PRINT_TIP = 'hide-print-tip'
+
 export default function App() {
   // 旧版本存过 null（首页），兜底为 resume
   const docType = useStore((s) => s.docType) ?? 'resume'
@@ -93,12 +103,29 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
 
   // 浏览器“另存为 PDF”时默认用 document.title 作为文件名：和 Export Data 一样是时间戳加文档类型，
-  // 如 2026-12-08-143005-resume、2026-12-08-143005-cover-letter
-  const downloadPdf = () => {
+  // 如 2026-12-08-143005-resume、2026-12-08-143005-letter；
+  // 求职信填了公司、职位的话也接在后面，如 2026-12-08-143005-letter-Acme-Software-Engineer
+  const printPdf = () => {
     const prev = document.title
-    document.title = `${fileStamp(new Date())}-${docType === 'resume' ? 'resume' : 'cover-letter'}`
+    const { company, position } = useStore.getState().coverLetter.data
+    const extra = docType === 'resume' ? [] : [company, position].map(fileNamePart).filter(Boolean)
+    document.title = [fileStamp(new Date()), docType === 'resume' ? 'resume' : 'letter', ...extra].join('-')
     window.print()
     document.title = prev
+  }
+
+  // 点 Download PDF 先弹一个小提示，告诉用户打印窗口里怎么存成 PDF；勾了 “Don't show this again” 以后直接打印（记在 localStorage）
+  const [printTip, setPrintTip] = useState(false)
+  const [hideTip, setHideTip] = useState(false)
+  const downloadPdf = () => {
+    if (localStorage.getItem(HIDE_PRINT_TIP) === '1') printPdf()
+    else setPrintTip(true)
+  }
+  const continuePrint = () => {
+    if (hideTip) localStorage.setItem(HIDE_PRINT_TIP, '1')
+    setPrintTip(false)
+    // 等提示框关掉、页面重画以后再打开打印窗口，提示框不会被印进 PDF
+    setTimeout(printPdf, 50)
   }
 
   // 导出的文件名是本地时间戳加 resume-data（精确到秒，如 2026-12-08-143005-resume-data.json），和 PDF 区分开；按文件名排序就是时间顺序，同一分钟内多次导出也不会重名；
@@ -185,6 +212,18 @@ export default function App() {
             <button className="primary" onClick={downloadPdf}>
               <Download size={15} /> Download PDF
             </button>
+            <ConfirmDialog open={printTip} title="Download PDF" confirmLabel="Continue" onConfirm={continuePrint} onCancel={() => setPrintTip(false)}>
+              <p>In the window that opens next:</p>
+              <ol className="print-tip-steps">
+                <li>Set <strong>Destination</strong> to <strong>Save as PDF</strong>.</li>
+                <li>Under <strong>More settings</strong>, uncheck <strong>Headers and footers</strong> if needed to remove the date and web address.</li>
+                <li>Click <strong>Save</strong>.</li>
+              </ol>
+              <label className="print-tip-hide">
+                <input type="checkbox" checked={hideTip} onChange={(e) => setHideTip(e.target.checked)} />
+                Don't show this again
+              </label>
+            </ConfirmDialog>
           </div>
         </div>
       </div>

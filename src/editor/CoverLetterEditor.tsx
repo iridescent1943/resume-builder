@@ -1,5 +1,6 @@
 import { Pencil } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Field } from '../components/fields'
 import { useStore } from '../store'
 import { useUi } from '../uiStore'
 import LetterRichInput from './LetterRichInput'
@@ -59,6 +60,9 @@ export function LetterEditorHost() {
 
 export default function CoverLetterEditor() {
   const editLetter = useUi((s) => s.editLetter)
+  const position = useStore((s) => s.coverLetter.data.position ?? '')
+  const company = useStore((s) => s.coverLetter.data.company ?? '')
+  const setCoverLetter = useStore((s) => s.setCoverLetter)
 
   return (
     <div className="panel">
@@ -72,6 +76,14 @@ export default function CoverLetterEditor() {
             Click to write
           </button>
         </div>
+        {/* 这封信投递的公司和申请的职位：选填，只用在下载的 PDF 文件名里，信里不显示。
+            用途说明和 optional 写在标题后同一个括号里；两项在同一个框里上下两行（中间一条短横线隔开），名字长也放得下，顺序和文件名里一样：公司在前 */}
+        <Field label="Company / Position" optional="optional, for PDF file name">
+          <div className="stacked-inputs">
+            <input aria-label="Company" placeholder="Company" value={company} onChange={(e) => setCoverLetter({ company: e.target.value })} />
+            <input aria-label="Position" placeholder="Position" value={position} onChange={(e) => setCoverLetter({ position: e.target.value })} />
+          </div>
+        </Field>
       </div>
     </div>
   )

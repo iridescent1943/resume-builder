@@ -574,9 +574,11 @@ textarea {
 .group-head .group-title {
   margin: 0;
 }
-/* 标题行里的文字按钮（Letter 旁边的 Click to write）：不用往左挪，和标题隔开一点 */
+/* 标题行里的文字按钮（Letter 旁边的 Click to write）：不用往左挪，和标题隔开一点。
+   按钮上下内边距 6px，比标题高；上下用负外边距抵掉，标题行就只有标题那么高，
+   和下面输入框的距离跟其他区块（如 Personal info → Photo）一样 */
 .group-head .text-btn {
-  margin-left: 4px;
+  margin: -6px 0 -6px 4px;
 }
 .photo-input {
   display: flex;
@@ -1124,6 +1126,31 @@ textarea {
 .item-fields textarea {
   display: block;
 }
+/* 几个输入框合成一个框（如求职信的 Company / Position）：上下两行（名字长也放得下），外面一个边框；
+   中间一条左右不顶满的短横线，看得出是两项，但整体还是一个框。聚焦时整个框加绿色描边 */
+.stacked-inputs {
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  overflow: hidden;
+}
+.stacked-inputs:focus-within {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: 1px;
+}
+.stacked-inputs input {
+  display: block;
+  border: none;
+  border-radius: 0;
+}
+.stacked-inputs input:focus-visible {
+  outline: none;
+}
+.stacked-inputs input + input {
+  border-top: 1px solid #e5e7eb;
+  /* 横线左右各留 8px（和文字的左右内边距对齐），不把框切成两块 */
+  border-image: linear-gradient(to right, transparent 8px, #e5e7eb 8px calc(100% - 8px), transparent calc(100% - 8px)) 1;
+}
 /* ---------- 自定义下拉框（components/Select.tsx） ---------- */
 .field.select {
   position: relative;
@@ -1250,6 +1277,27 @@ textarea {
 /* 确认弹窗：比普通弹窗窄一些，说明文字用灰色 */
 .modal.confirm-modal {
   width: min(380px, 100vw - 32px);
+}
+/* Download PDF 前的提示框：步骤列表和 “Don't show this again” 勾选框 */
+.confirm-message p {
+  margin: 0 0 6px;
+}
+.print-tip-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+}
+.print-tip-steps li + li {
+  margin-top: 4px;
+}
+.print-tip-hide {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.print-tip-hide input {
+  width: auto;
+  margin: 0;
 }
 .confirm-message {
   font-size: 14px;

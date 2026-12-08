@@ -37,6 +37,10 @@ export interface Profile {
 export interface CoverLetterData {
   /** 正文：空行分段 */
   body: string
+  /** 申请的职位（选填）；填了会接在下载的 PDF 文件名里 */
+  position?: string
+  /** 投递的公司（选填）；填了会接在下载的 PDF 文件名里 */
+  company?: string
   /** 正文里圆点列表的符号（编号列表不受影响）；没设过 = 圆点 */
   bullet?: BulletStyle
   /** 正文里编号列表的样式；没设过 = 1. 2. 3. */
