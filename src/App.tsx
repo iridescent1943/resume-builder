@@ -1,7 +1,7 @@
 import { Download, FileInput, FileOutput, Pencil } from 'lucide-react'
 import { useRef, useState } from 'react'
 import Preview from './components/Preview'
-import { withPlaceholders } from './defaults'
+import { withLetterPlaceholder, withPlaceholders } from './defaults'
 import { withSectionPlaceholders } from './sectionLabels'
 import Runner from './components/Runner'
 import { usePhotoPicker } from './editor/photo'
@@ -53,7 +53,7 @@ function DocumentPreview({ doc }: { doc: DocType }) {
           {/* 开着编辑按钮时：信件正文旁边有铅笔，点了打开 Edit letter 弹窗；头像圆圈可以点着换照片。关掉就是干净的成品样子 */}
           <T
             profile={profile}
-            data={coverLetter.data}
+            data={withLetterPlaceholder(coverLetter.data, profile.name)}
             onPickPhoto={showEdit ? photoPicker.pick : undefined}
             onEditSection={showEdit ? () => editLetter(true) : undefined}
           />

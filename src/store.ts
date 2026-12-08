@@ -106,7 +106,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'resume-builder',
-      version: 29,
+      version: 30,
       // 旧版的默认值换成新的默认值；用户自己填过的内容不动
       migrate: (persisted, version) => {
         const st = persisted as typeof initial
@@ -200,6 +200,12 @@ export const useStore = create<AppState>()(
         if (version < 28 && st?.resume) st.resume.templateId = 'simple'
         // 预览里的编辑（铅笔）按钮默认改成关闭：旧数据里的开关也一起关掉
         if (version < 29 && st) st.showEditButtons = false
+        // 版本 30：求职信默认行高 1.2 → 1.25、段距 6 → 10pt；还是旧默认值（没改过）的一起换掉
+        if (version < 30 && st?.coverLetter?.style) {
+          const cs = st.coverLetter.style
+          if (cs.lineHeight === 1.2) cs.lineHeight = 1.25
+          if (cs.paragraphSpacing === 6) cs.paragraphSpacing = 10
+        }
         return st
       },
     },

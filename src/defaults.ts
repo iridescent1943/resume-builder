@@ -72,8 +72,8 @@ export const defaultCoverLetterStyle: DocStyle = {
   color: COLOR_PRESETS[0],
   fontFamily: fontFamily('Arial'),
   fontSize: 11,
-  lineHeight: 1.2,
-  paragraphSpacing: 6,
+  lineHeight: 1.25,
+  paragraphSpacing: 10,
   marginX: 15,
   marginY: 15,
 }
@@ -218,3 +218,23 @@ export const defaultResume: ResumeData = {
     newSection('Projects', 'detailed', 'project'),
   ],
 }
+
+/**
+ * 求职信正文没写时，预览 / 打印用这段占位文字顶上（不写进用户数据），只为看出信的版式。
+ * 内容是《The Wind in the Willows》（Kenneth Grahame, 1908，公版）第一章开头，原文第一段较长，这里拆成两段。
+ * 落款上面一行注明出处，按出版规范只有书名用斜体，作者名用正体
+ */
+export const LETTER_PLACEHOLDER = [
+  'Dear You',
+  'The Mole had been working very hard all the morning, spring-cleaning his little home. First with brooms, then with dusters; then on ladders and steps and chairs, with a brush and a pail of whitewash; till he had dust in his throat and eyes, and splashes of whitewash all over his black fur, and an aching back and weary arms. Spring was moving in the air above and in the earth below and around him, penetrating even his dark and lowly little house with its spirit of divine discontent and longing.',
+  'It was small wonder, then, that he suddenly flung down his brush on the floor, said ‘Bother!’ and ‘O blow!’ and also ‘Hang spring-cleaning!’ and bolted out of the house without even waiting to put on his coat. Something up above was calling him imperiously, and he made for the steep little tunnel. So he scraped and scratched and scrabbled and scrooged, working busily with his little paws and muttering to himself, ‘Up we go! Up we go!’ till at last, pop! his snout came out into the sunlight, and he found himself rolling in the warm grass of a great meadow.',
+  '‘This is fine!’ he said to himself. ‘This is better than whitewashing!’ The sunshine struck hot on his fur, soft breezes caressed his heated brow, and after the seclusion of the cellarage he had lived in so long the carol of happy birds fell on his dulled hearing almost like a shout. Jumping off all his four legs at once, in the joy of living and the delight of spring without its cleaning, he pursued his way across the meadow till he reached the hedge on the further side.',
+  'From *The Wind in the Willows* by Kenneth Grahame (1908)',
+  'Best regards,',
+].join('\n\n')
+
+/** 正文为空时换成占位文字，落款签上名字（name 传预览里用的名字，没填就是 Full Name） */
+export const withLetterPlaceholder = (d: CoverLetterData, name: string): CoverLetterData => ({
+  ...d,
+  body: d.body?.trim() ? d.body : `${LETTER_PLACEHOLDER}\n${name}`,
+})
