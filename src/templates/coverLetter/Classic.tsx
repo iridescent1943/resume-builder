@@ -1,4 +1,4 @@
-import { Camera, Globe, Mail, MapPin, Phone } from 'lucide-react'
+import { Globe, ImagePlus, Mail, MapPin, Phone } from 'lucide-react'
 import type { CoverLetterData } from '../../types'
 import type { TemplateProps } from '../registry'
 import { LetterBody } from '../letterText'
@@ -25,8 +25,8 @@ function Name({ name }: { name: string }) {
   )
 }
 
-export default function ClassicCoverLetter({ profile, data, onPickPhoto, onEditSection }: TemplateProps<CoverLetterData>) {
-  const avatar = profile.photo ? <img src={profile.photo} alt="" /> : initials(profile.name)
+export default function ClassicCoverLetter({ profile, data, photo, onEditPhoto, onUploadPhoto, onEditSection }: TemplateProps<CoverLetterData>) {
+  const avatar = photo?.image ? <img src={photo.image} alt="" /> : initials(profile.name)
 
   return (
     // 三块排成网格：第一行左边联系方式、右边页眉（头像 + 名字），两边互相上下居中；第二行右边是正文
@@ -42,20 +42,29 @@ export default function ClassicCoverLetter({ profile, data, onPickPhoto, onEditS
       </aside>
 
       <header className="clc-header">
-        {/* 上传了照片就显示照片，否则显示名字首字母。编辑页预览开着编辑按钮时可以点：右下角有相机圆标，点了选照片 */}
-        {onPickPhoto ? (
-          <button
-            type="button"
-            className="clc-avatar clc-avatar-btn"
-            title={profile.photo ? 'Change photo' : 'Upload photo'}
-            aria-label={profile.photo ? 'Change photo' : 'Upload photo'}
-            onClick={onPickPhoto}
-          >
-            {avatar}
-            <span className="clc-avatar-camera app-chrome">
-              <Camera />
-            </span>
-          </button>
+        {/* 上传了照片就显示照片，否则显示名字首字母。编辑页预览开着编辑按钮时：
+            点头像 = 重新剪裁当前照片（没照片时上传），点右下角的上传圆标 = 上传新照片。两个是并排的按钮，不能嵌套 */}
+        {onEditPhoto ? (
+          <div className="clc-avatar-wrap">
+            <button
+              type="button"
+              className="clc-avatar clc-avatar-btn"
+              title={photo?.image ? 'Edit photo' : 'Upload photo'}
+              aria-label={photo?.image ? 'Edit photo' : 'Upload photo'}
+              onClick={onEditPhoto}
+            >
+              {avatar}
+            </button>
+            <button
+              type="button"
+              className="clc-avatar-camera app-chrome"
+              title="Upload a new photo"
+              aria-label="Upload a new photo"
+              onClick={onUploadPhoto}
+            >
+              <ImagePlus />
+            </button>
+          </div>
         ) : (
           <div className="clc-avatar">{avatar}</div>
         )}

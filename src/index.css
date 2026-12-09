@@ -412,6 +412,7 @@ textarea {
 }
 /* 模版卡片：上面是整页缩略图，下面是名字（普通文字颜色）；选中时绿色边框 */
 .template-card {
+  position: relative; /* Current 标签按卡片定位 */
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -431,13 +432,26 @@ textarea {
   box-shadow: 0 0 0 1px var(--ui-accent);
 }
 .template-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 600;
   font-size: 11px;
 }
-.template-current-tag {
-  font-style: normal;
-  font-weight: 400;
-  color: #9ca3af;
+/* 选择模版弹窗里当前在用的模版：排第一个，缩略图左上角一个绿底白字的 Current 标签 */
+.template-current-badge {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  z-index: 1;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--ui-accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
 }
 /* 选择模版弹窗：宽度跟着里面的内容走 */
 .modal.template-modal {
@@ -457,6 +471,32 @@ textarea {
   gap: 10px;
   overflow-y: auto;
   padding: 2px; /* 给选中卡片的外框阴影留位置，不被滚动区裁掉 */
+}
+/* 大预览上方的模版名字 + 改名铅笔；改名时变成输入框。高度固定，切换显示 / 编辑时大预览不跳 */
+.template-rename {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  margin-bottom: 10px; /* 输入框获得焦点时的外框（2px + 1px 间隙）不压到下面的大预览 */
+}
+.template-rename-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* 写成 .text-btn.template-rename-btn：.text-btn 在文件后面、自带 margin-left: -8px（为了贴左对齐），
+   不提高优先级的话会被它盖掉，按钮就往左压到名字上 */
+.text-btn.template-rename-btn {
+  flex: none;
+  margin-left: 0;
+  padding: 4px 6px; /* 名字和铅笔之间的距离就是这 6px */
+}
+.template-rename-input {
+  width: 200px;
+  height: 28px; /* 固定高度：不比名字那一行高，不会盖到下面的大预览 */
+  padding: 0 8px;
+  font-weight: 600;
 }
 .template-picker-preview .template-thumb {
   box-shadow: 0 0 0 1px #e5e7eb, 0 6px 20px rgb(15 23 42 / 0.08);
@@ -586,9 +626,11 @@ textarea {
   gap: 4px;
 }
 
-/* 缩略图：和模板里的头像一样是圆的；没照片时是浅灰圆圈 */
+/* 缩略图：形状跟着照片设置（圆形 / 方框）；没照片时是浅灰色 */
 .photo-thumb {
   flex: none;
+  padding: 0;
+  cursor: pointer;
   margin-right: 4px; /* 缩略图和后面两个图标按钮之间稍微空开一点 */
   width: 40px;
   height: 40px;
@@ -597,12 +639,22 @@ textarea {
   background: #f3f4f6;
   border: 1px solid #e5e7eb;
 }
+/* 缩略图是按钮：点了编辑当前照片；悬停时边框变绿 */
+.photo-thumb:hover {
+  border-color: #16a34a;
+  background: #f3f4f6;
+}
+.photo-thumb.square {
+  width: 32px;
+  border-radius: 4px;
+}
 .photo-thumb img {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-/* 照片剪裁弹窗（editor/photo.tsx）：取景区里拖动照片、缩放；圆形取景框外面变暗 */
+/* 照片剪裁弹窗（editor/photo.tsx）：取景区里拖动照片、缩放；取景框外面盖一层浅绿（和选中的 Content 标签底色一样，底色也是），框外的照片隐约可见，框里是原样的照片 */
 .modal.crop-modal {
   /* 刚好包住取景区（280px）加两边留白；不能写 auto，弹窗是 fixed 定位，auto 会撑满整个窗口宽度 */
   width: fit-content;
@@ -612,7 +664,7 @@ textarea {
   margin: 0 auto;
   overflow: hidden;
   border-radius: 8px;
-  background: #111827;
+  background: #f0fdf4;
   cursor: grab;
   touch-action: none; /* 触屏拖动照片，不滚动页面 */
   user-select: none;
@@ -629,11 +681,79 @@ textarea {
 }
 .crop-mask {
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  box-shadow: 0 0 0 999px rgb(0 0 0 / 0.5);
-  outline: 2px solid rgb(255 255 255 / 0.8);
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  box-shadow: 0 0 0 999px rgb(240 253 244 / 0.75);
+  outline: 2px solid #fff;
   pointer-events: none;
+}
+.crop-mask.circle {
+  border-radius: 50%;
+}
+/* 形状 + 比例排成一行，居中：左边是圆形 / 方框的切换，右边是方框的比例（圆形时变灰不能点） */
+.crop-options {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+/* 形状切换：两个按钮并排、外面没有边框；选中的和比例一样是绿底白字（和 Save 按钮同色） */
+.crop-toggle {
+  display: inline-flex;
+  gap: 2px;
+}
+.crop-toggle button {
+  display: inline-grid;
+  place-items: center;
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: #6b7280;
+}
+.crop-toggle button:hover {
+  background: #f6f7f9;
+  color: #111827;
+}
+.crop-toggle button.active {
+  background: var(--ui-accent);
+  color: #fff;
+}
+/* 按钮里只有一个小形状：方框是小正方形，圆形是小圆 */
+.crop-shape-icon {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+}
+.crop-shape-icon.circle {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.crop-ratio {
+  display: flex;
+  gap: 4px;
+}
+.crop-ratio button {
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.crop-ratio button.active {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: #fff;
+}
+.crop-ratio button:disabled {
+  color: #d1d5db;
+  border-color: #e5e7eb;
+  background: #fff;
+  cursor: not-allowed;
 }
 .crop-hint {
   margin: 8px 0 0;
@@ -856,8 +976,9 @@ textarea {
   align-items: center;
 }
 /* 滑块：浅灰轨道（#e5e7eb）+ 灰色拖柄（#9ca3af）：
-   拖柄比轨道深一档，看得清位置又很柔和；悬停时再深一档 */
-.range-row input[type='range'] {
+   拖柄比轨道深一档，看得清位置又很柔和；悬停时再深一档。Style 面板和 Edit photo 的缩放滑块共用 */
+.range-row input[type='range'],
+.crop-zoom input[type='range'] {
   appearance: none;
   height: 6px;
   padding: 0;
@@ -866,7 +987,8 @@ textarea {
   background: #e5e7eb;
   cursor: pointer;
 }
-.range-row input[type='range']::-webkit-slider-thumb {
+.range-row input[type='range']::-webkit-slider-thumb,
+.crop-zoom input[type='range']::-webkit-slider-thumb {
   appearance: none;
   width: 18px;
   height: 18px;
@@ -875,7 +997,8 @@ textarea {
   border: 3px solid #fff;
   box-shadow: 0 0 0 1px #d1d5db, 0 1px 3px rgb(15 23 42 / 0.15);
 }
-.range-row input[type='range']::-moz-range-thumb {
+.range-row input[type='range']::-moz-range-thumb,
+.crop-zoom input[type='range']::-moz-range-thumb {
   width: 12px;
   height: 12px;
   border-radius: 50%;
@@ -883,7 +1006,8 @@ textarea {
   border: 3px solid #fff;
   box-shadow: 0 0 0 1px #d1d5db, 0 1px 3px rgb(15 23 42 / 0.15);
 }
-.range-row input[type='range']:hover::-webkit-slider-thumb {
+.range-row input[type='range']:hover::-webkit-slider-thumb,
+.crop-zoom input[type='range']:hover::-webkit-slider-thumb {
   background: #6b7280;
 }
 .range-row input[type='number'] {

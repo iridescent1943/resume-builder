@@ -67,9 +67,13 @@
   font-size: 2.6em;
   font-style: italic;
 }
-/* 编辑页预览里的头像是按钮（开着编辑按钮时）：去掉按钮默认样式，看起来和普通头像一样 */
-.clc-avatar-btn {
+/* 编辑页预览里（开着编辑按钮时）头像和上传圆标是两个并排的按钮，外面包一层定位 */
+.clc-avatar-wrap {
   position: relative;
+  flex: none;
+}
+/* 头像按钮：去掉按钮默认样式，看起来和普通头像一样；悬停时稍微变暗，提示可以点着编辑 */
+.clc-avatar-btn {
   padding: 0;
   border: none;
   font-family: inherit;
@@ -77,10 +81,13 @@
 }
 .clc-avatar-btn:hover {
   background: var(--accent);
+  filter: brightness(0.92);
 }
-/* 右下角的相机小圆标：一直显示，提示可以点着上传 / 更换照片；悬停时变成主题色。打印时随 app-chrome 隐藏 */
+/* 右下角的上传小圆标：一直显示，点了上传新照片；悬停时变成主题色。打印时随 app-chrome 隐藏 */
 .clc-avatar-camera {
   position: absolute;
+  padding: 0;
+  border: none;
   right: 0.5mm;
   bottom: 0.5mm;
   display: grid;
@@ -93,8 +100,8 @@
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
   transition: background 0.15s, color 0.15s;
 }
-.clc-avatar-btn:hover .clc-avatar-camera,
-.clc-avatar-btn:focus-visible .clc-avatar-camera {
+.clc-avatar-camera:hover,
+.clc-avatar-camera:focus-visible {
   background: var(--accent);
   color: #fff;
 }
@@ -103,7 +110,7 @@
   height: 5mm;
   stroke-width: 2;
 }
-/* 照片裁成圆形填满，不变形（圆形裁在图片上，右下角的相机圆标才不会被裁掉） */
+/* 照片裁成圆形填满，不变形（圆形裁在图片上，右下角的上传圆标才不会被裁掉） */
 .clc-avatar img {
   width: 100%;
   height: 100%;

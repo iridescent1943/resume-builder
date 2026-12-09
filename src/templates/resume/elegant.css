@@ -1,0 +1,263 @@
+/*
+ * Resume · Elegant
+ * - 每一行都是同样的两栏网格：左栏（照片 / 区块标题 / 时间）+ 右栏（正文），中间留出竖线的位置
+ * - 竖线用背景画在 .re 上，跨页时自然延续；圆点用 ::before 画在竖线上
+ */
+.re {
+  --left: 42mm; /* 左栏宽度 */
+  --rail: 10mm; /* 两栏之间的距离，竖线在正中间 */
+  --rail-x: calc(var(--left) + var(--rail) / 2);
+  --line: #d9d9d9;
+  color: #334155;
+  background: linear-gradient(var(--line), var(--line)) no-repeat calc(var(--rail-x) - 0.15mm) 0 / 0.3mm 100%;
+}
+
+.re-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--left) 1fr;
+  column-gap: var(--rail);
+}
+
+/* 竖线上的圆点：对齐第一行文字的中线 */
+.re-dot::before {
+  --size: 2mm;
+  content: '';
+  position: absolute;
+  left: calc(var(--rail-x) - var(--size) / 2);
+  top: calc(var(--line-height) * 0.5em - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: var(--accent);
+}
+.re-dot-lg::before {
+  --size: 2.8mm;
+  top: calc(var(--line-height) * 0.65em - var(--size) / 2); /* 区块标题字大一点 */
+}
+
+/* ---------- 页眉 ---------- */
+.re-header {
+  align-items: start;
+  margin-bottom: calc(var(--gap) * 1.5);
+}
+.re-photo-cell {
+  display: flex;
+  justify-content: flex-end;
+}
+.re-photo {
+  /* 宽度由模版定：方框和圆形一样宽，都是 38mm；高度 = 宽度 × 比例（--photo-hw，高/宽，用户在 Edit photo 里选，见 Elegant.tsx） */
+  --photo-w: 38mm;
+  width: var(--photo-w);
+  height: calc(var(--photo-w) * var(--photo-hw, 1));
+  overflow: hidden;
+  border-radius: 2mm;
+}
+/* 圆形：直径和方框的宽度一样 */
+.re-photo.circle {
+  --photo-hw: 1;
+  border-radius: 50%;
+}
+.re-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* 没上传照片时的占位：浅灰底 + 人像图标（打印时随 app-chrome 隐藏） */
+.re-photo-ph {
+  display: grid;
+  place-items: center;
+  background: #f1f5f9;
+  color: #cbd5e1;
+}
+.re-photo-ph-icon {
+  width: 60%;
+  height: 60%;
+  stroke-width: 1.5;
+}
+/* 编辑页预览里照片和上传圆标是两个并排的按钮，外面包一层定位 */
+.re-photo-wrap {
+  position: relative;
+}
+/* 照片按钮：去掉按钮默认样式；悬停时稍微变暗，提示可以点着编辑 */
+.re-photo-btn {
+  display: block;
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+.re-photo-btn:hover {
+  filter: brightness(0.92);
+}
+.re-photo-btn.re-photo-ph:hover {
+  background: #e2e8f0;
+  filter: none;
+}
+/* 上传圆标：点了上传新照片 */
+.re-photo-camera {
+  position: absolute;
+  padding: 0;
+  border: none;
+  right: -2mm;
+  bottom: -2mm;
+  display: grid;
+  place-items: center;
+  width: 8mm;
+  height: 8mm;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: background 0.15s, color 0.15s;
+}
+/* 圆形照片的上传圆标往里收一点，贴着圆边 */
+.re-photo.circle + .re-photo-camera {
+  right: 0.5mm;
+  bottom: 0.5mm;
+}
+.re-photo-camera:hover,
+.re-photo-camera:focus-visible {
+  background: var(--accent);
+  color: #fff;
+}
+.re-photo-camera svg {
+  width: 4.5mm;
+  height: 4.5mm;
+  stroke-width: 2;
+}
+
+.re-head-main h1 {
+  margin: 0;
+  font-size: 2.4em;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--accent);
+}
+.re-head-main::before {
+  --size: 2.8mm;
+  top: calc(2.4em * 0.55 - var(--size) / 2); /* 对齐名字那一行 */
+}
+.re-tagline {
+  margin-top: 1.5mm;
+  font-size: 1.2em;
+  line-height: 1.2;
+}
+.re-contact {
+  margin: 3mm 0 0;
+  padding: 0;
+  list-style: none;
+}
+.re-contact li {
+  display: flex;
+  align-items: center;
+  gap: 2.5mm;
+  margin-top: 1.2mm;
+}
+/* 联系方式图标：细线圆圈里的小图标 */
+.re-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.6mm;
+  height: 4.6mm;
+  border: 0.25mm solid currentColor;
+  border-radius: 50%;
+}
+.re-icon svg {
+  width: 2.8mm;
+  height: 2.8mm;
+  stroke-width: 2;
+}
+
+/* ---------- 区块 ---------- */
+.re-section {
+  margin-top: calc(var(--gap) * 1.6);
+}
+.re-section h2 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  /* 网格默认把标题拉到和内容一样高，flex 的 align-items: center 会让标题跑到区块中间；固定在顶部 */
+  align-self: start;
+  margin: 0;
+  font-size: 1.3em;
+  font-weight: 700;
+  line-height: var(--line-height);
+  text-align: right;
+  color: var(--accent);
+  break-after: avoid;
+}
+.re-section-head {
+  margin-bottom: calc(var(--gap) * 0.8);
+  break-after: avoid;
+}
+
+.re-text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* 列表（区块的 kind 是 list 就用这个，和区块叫什么名字无关）：一条一行按顺序排，前面一个圆点 */
+.re-list {
+  display: grid;
+  row-gap: 1.2mm;
+  margin: 0;
+  padding: 0 0 0 4mm;
+  list-style: disc;
+}
+
+/* ---------- Detailed list ---------- */
+.re-group {
+  margin-bottom: calc(var(--gap) * 0.6);
+  break-inside: avoid;
+}
+.re-group:last-child {
+  margin-bottom: 0;
+}
+.re-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 2.5mm;
+}
+.re-group-title {
+  font-weight: 700;
+}
+.re-group-sub {
+  font-style: italic;
+  color: #555;
+}
+.re-links {
+  font-size: 0.95em;
+  color: #555;
+}
+
+/* ---------- 经历 ---------- */
+.re-entry {
+  margin-bottom: calc(var(--gap) * 1.2);
+  break-inside: avoid;
+}
+.re-entry:last-child {
+  margin-bottom: 0;
+}
+.re-date {
+  text-align: right;
+  color: #64748b;
+  font-size: 0.95em;
+}
+.re-entry-title {
+  font-weight: 700;
+  font-style: italic;
+}
+
+.re-group ul,
+.re-entry ul {
+  margin: 1mm 0 0;
+  padding-left: var(--bullet-indent, 4mm);
+  list-style-type: var(--bullet, none);
+}
+.re-group li,
+.re-entry li {
+  white-space: pre-line;
+}

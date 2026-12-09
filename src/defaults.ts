@@ -5,6 +5,8 @@ import type {
   Entry,
   ListItem,
   NumberingStyle,
+  PhotoRatio,
+  PhotoShape,
   Profile,
   ResumeData,
   ResumeSection,
@@ -56,6 +58,22 @@ export const withPlaceholders = (p: Profile): Profile => ({
   phone: (p.phone ?? '').trim() || PROFILE_PLACEHOLDERS.phone,
   email: (p.email ?? '').trim() || PROFILE_PLACEHOLDERS.email,
 })
+
+/** 照片实际用的形状：用户选过、且模版支持的就用它，否则用模版支持的第一个（默认形状） */
+export const resolvePhotoShape = (shapes: readonly PhotoShape[], chosen?: PhotoShape): PhotoShape =>
+  chosen && shapes.includes(chosen) ? chosen : shapes[0]
+
+/** 方框照片可选的比例；hw = 高 / 宽 */
+export const PHOTO_RATIOS: { value: PhotoRatio; hw: number }[] = [
+  { value: '1:1', hw: 1 },
+  { value: '4:5', hw: 5 / 4 },
+  { value: '3:4', hw: 4 / 3 },
+  { value: '2:3', hw: 3 / 2 },
+]
+export const DEFAULT_PHOTO_RATIO: PhotoRatio = '1:1'
+/** 照片的高 / 宽：圆形是 1，方框按选的比例 */
+export const photoHW = (shape: PhotoShape, ratio?: PhotoRatio) =>
+  shape === 'circle' ? 1 : (PHOTO_RATIOS.find((r) => r.value === (ratio ?? DEFAULT_PHOTO_RATIO))?.hw ?? 1)
 
 export const defaultProfile: Profile = {
   name: '',

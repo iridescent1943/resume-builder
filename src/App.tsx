@@ -43,11 +43,14 @@ function DocumentPreview({ doc }: { doc: DocType }) {
   const showEdit = useStore((s) => s.showEditButtons)
   const editSection = useUi((s) => s.editSection)
   const editLetter = useUi((s) => s.editLetter)
-  // 求职信预览里点头像圆圈选照片（选择失败时弹窗提示，预览里没地方放文字）
-  const photoPicker = usePhotoPicker({ alertOnError: true })
+  const letterTpl = coverLetterTemplates.find((t) => t.id === coverLetter.templateId) ?? coverLetterTemplates[0]
+  const tpl = resumeTemplates.find((t) => t.id === resume.templateId) ?? resumeTemplates[0]
+  const { photoShapes, photoCustom } = doc === 'coverLetter' ? letterTpl : tpl
+  // 带照片的模版：预览里点照片 = 重新剪裁（没照片时选照片），点上传圆标 = 选新照片（失败时弹窗提示，预览里没地方放文字）
+  const photoPicker = usePhotoPicker({ doc, alertOnError: true, shapes: photoShapes ?? ['circle'], custom: photoCustom })
 
   if (doc === 'coverLetter') {
-    const T = (coverLetterTemplates.find((t) => t.id === coverLetter.templateId) ?? coverLetterTemplates[0]).component
+    const T = letterTpl.component
     return (
       <>
         <Preview style={coverLetter.style} maxPages={1} controls={<EditButtonsToggle />}>
@@ -55,7 +58,9 @@ function DocumentPreview({ doc }: { doc: DocType }) {
           <T
             profile={profile}
             data={withLetterPlaceholder(coverLetter.data, profile.name)}
-            onPickPhoto={showEdit ? photoPicker.pick : undefined}
+            photo={coverLetter.photo}
+            onEditPhoto={showEdit && photoShapes ? photoPicker.edit : undefined}
+            onUploadPhoto={showEdit && photoShapes ? photoPicker.pick : undefined}
             onEditSection={showEdit ? () => editLetter(true) : undefined}
           />
         </Preview>
@@ -64,18 +69,27 @@ function DocumentPreview({ doc }: { doc: DocType }) {
       </>
     )
   }
-  const tpl = resumeTemplates.find((t) => t.id === resume.templateId) ?? resumeTemplates[0]
   const T = tpl.component
   return (
-    <Preview
-      style={resume.style}
-      maxPages={2}
-      fullBleedTop={tpl.fullBleedTop}
-      controls={<EditButtonsToggle />}
-    >
-      {/* 区块里必填项没填时用占位文字顶上；开着编辑按钮时，点区块旁边的铅笔打开它的编辑弹窗 */}
-      <T profile={profile} data={withSectionPlaceholders(resume.data)} onEditSection={showEdit ? editSection : undefined} />
-    </Preview>
+    <>
+      <Preview
+        style={resume.style}
+        maxPages={2}
+        fullBleedTop={tpl.fullBleedTop}
+        controls={<EditButtonsToggle />}
+      >
+        {/* 区块里必填项没填时用占位文字顶上；开着编辑按钮时，点区块旁边的铅笔打开它的编辑弹窗 */}
+        <T
+          profile={profile}
+          data={withSectionPlaceholders(resume.data)}
+          photo={resume.photo}
+          onEditSection={showEdit ? editSection : undefined}
+          onEditPhoto={showEdit && photoShapes ? photoPicker.edit : undefined}
+          onUploadPhoto={showEdit && photoShapes ? photoPicker.pick : undefined}
+        />
+      </Preview>
+      {photoPicker.element}
+    </>
   )
 }
 

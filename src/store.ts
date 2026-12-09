@@ -15,6 +15,7 @@ import type {
   CoverLetterData,
   DocStyle,
   DocType,
+  PhotoSettings,
   Profile,
   ResumeData,
   ResumeSection,
@@ -24,6 +25,27 @@ interface DocState<T> {
   templateId: string
   style: DocStyle
   data: T
+  /** 这份文档的照片，简历和求职信各一份、互不影响 */
+  photo?: PhotoSettings
+}
+
+/**
+ * 旧数据：照片存在 profile 上（photo / photoSource / photoCrop / photoShape / photoRatio / photoSize），简历和求职信共用。
+ * 改成两边各一份：复制到 resume.photo 和 coverLetter.photo（还没有的话），再从 profile 上删掉。存储迁移和导入 JSON 都用
+ */
+function movePhotoToDocs(state: unknown) {
+  const st = state as { profile?: Record<string, unknown>; resume?: { photo?: PhotoSettings }; coverLetter?: { photo?: PhotoSettings } } | undefined
+  const p = st?.profile
+  if (!p) return
+  const keys = { photo: 'image', photoSource: 'source', photoCrop: 'crop', photoShape: 'shape', photoRatio: 'ratio' } as const
+  const settings: Record<string, unknown> = {}
+  for (const [old, key] of Object.entries(keys)) {
+    if (p[old] !== undefined && p[old] !== '') settings[key] = p[old]
+    delete p[old]
+  }
+  delete p.photoSize // 照片大小后来改成由模版决定，不再存
+  if (!settings.image) return
+  for (const d of [st?.resume, st?.coverLetter]) if (d && !d.photo) d.photo = { ...(settings as PhotoSettings) }
 }
 
 interface AppState {
@@ -33,11 +55,17 @@ interface AppState {
   resume: DocState<ResumeData>
   /** 预览里每个区块旁边的编辑（铅笔）按钮是否显示，预览顶栏的开关；界面偏好，不随 Export Data 导出 */
   showEditButtons: boolean
+  /** 用户给模版起的名字（按文档类型、模版 id）；没起过的用 registry.ts 里的默认名字。界面偏好，不随 Export Data 导出 */
+  templateNames: Partial<Record<DocType, Record<string, string>>>
 
   setDocType: (t: DocType) => void
   setShowEditButtons: (v: boolean) => void
+  /** 给模版改名；空字符串 = 恢复默认名字 */
+  setTemplateName: (doc: DocType, id: string, name: string) => void
   setProfile: (patch: Partial<Profile>) => void
   setTemplate: (doc: DocType, templateId: string) => void
+  /** 改这份文档的照片设置；null = 删掉照片 */
+  setPhoto: (doc: DocType, patch: Partial<PhotoSettings> | null) => void
   setStyle: (doc: DocType, patch: Partial<DocStyle>) => void
   resetStyle: (doc: DocType) => void
   setCoverLetter: (patch: Partial<CoverLetterData>) => void
@@ -52,6 +80,7 @@ const initial = {
   coverLetter: { templateId: 'classic', style: defaultCoverLetterStyle, data: defaultCoverLetter },
   resume: { templateId: 'simple', style: defaultResumeStyle, data: defaultResume },
   showEditButtons: false,
+  templateNames: {} as Partial<Record<DocType, Record<string, string>>>,
 }
 
 // persist：所有内容自动存到 localStorage，刷新页面不会丢
@@ -62,8 +91,17 @@ export const useStore = create<AppState>()(
 
       setDocType: (docType) => set({ docType }),
       setShowEditButtons: (showEditButtons) => set({ showEditButtons }),
+      setTemplateName: (doc, id, name) =>
+        set((s) => {
+          const names = { ...s.templateNames[doc] }
+          if (name.trim()) names[id] = name.trim()
+          else delete names[id]
+          return { templateNames: { ...s.templateNames, [doc]: names } }
+        }),
       setProfile: (patch) => set((s) => ({ profile: { ...s.profile, ...patch } })),
       setTemplate: (doc, templateId) => set((s) => ({ [doc]: { ...s[doc], templateId } })),
+      setPhoto: (doc, patch) =>
+        set((s) => ({ [doc]: { ...s[doc], photo: patch ? { ...s[doc].photo, ...patch } : undefined } })),
       setStyle: (doc, patch) =>
         set((s) => ({ [doc]: { ...s[doc], style: { ...s[doc].style, ...patch } } })),
       resetStyle: (doc) =>
@@ -96,6 +134,7 @@ export const useStore = create<AppState>()(
       importAll: (json) => {
         const j = json as Partial<typeof initial>
         moveBulletToEntries(j.resume) // 旧版文件：整份简历 / 每个区块的要点符号分到每个条目
+        movePhotoToDocs(j) // 旧版文件：照片在 profile 上，分到简历和求职信各一份
         set((s) => ({
           profile: j.profile ?? s.profile,
           coverLetter: j.coverLetter ?? s.coverLetter,
@@ -106,7 +145,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'resume-builder',
-      version: 30,
+      version: 31,
       // 旧版的默认值换成新的默认值；用户自己填过的内容不动
       migrate: (persisted, version) => {
         const st = persisted as typeof initial
@@ -206,6 +245,8 @@ export const useStore = create<AppState>()(
           if (cs.lineHeight === 1.2) cs.lineHeight = 1.25
           if (cs.paragraphSpacing === 6) cs.paragraphSpacing = 10
         }
+        // 版本 31：照片从 profile（两边共用）改成简历、求职信各一份
+        if (version < 31) movePhotoToDocs(st)
         return st
       },
     },

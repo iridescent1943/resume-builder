@@ -17,6 +17,18 @@ export type BulletStyle = 'dot' | 'circle' | 'square' | 'dash' | 'triangle' | 'a
 /** 编号列表的样式：值就是 CSS 的 list-style-type（1. / a. / A. / i. / I.） */
 export type NumberingStyle = 'decimal' | 'lower-alpha' | 'upper-alpha' | 'lower-roman' | 'upper-roman'
 
+/** 照片的形状：圆形，或圆角方框（比例默认 1:1，模版允许时可选）；模版决定支持哪几种（见 templates/registry.ts 的 photoShapes），支持多种时用户在 Edit photo 里选 */
+export type PhotoShape = 'circle' | 'square'
+/** 方框照片的宽高比（宽:高），见 defaults.ts 的 PHOTO_RATIOS */
+export type PhotoRatio = '1:1' | '4:5' | '3:4' | '2:3'
+
+/** 照片上次剪裁的位置和缩放：取景中心在原图里的比例位置（0–1）和缩放倍数，再次编辑时还原 */
+export interface PhotoCrop {
+  cx: number
+  cy: number
+  zoom: number
+}
+
 /** 个人信息：Cover Letter 和 Resume 共用 */
 export interface Profile {
   name: string
@@ -28,8 +40,22 @@ export interface Profile {
   website: string // 简历用
   /** 求职信用的网址，和简历的 website 分开填 */
   letterWebsite?: string
-  /** 求职信用：头像照片（压缩后的 data URL）；没有就显示名字首字母 */
-  photo?: string
+}
+
+/**
+ * 照片：简历和求职信各存一份（在 store 的 resume.photo / coverLetter.photo），互不影响，
+ * 因为两边可能用不同的模版、不同的照片
+ */
+export interface PhotoSettings {
+  /** 剪好的照片（压缩后的 data URL）；没有就显示占位（求职信显示名字首字母） */
+  image?: string
+  /** 上传的原图（缩小过的 data URL）：点照片再次编辑时从它重新剪，不用重新上传 */
+  source?: string
+  crop?: PhotoCrop
+  /** 用户在 Edit photo 里选的形状；只在模版支持这个形状时生效，否则用模版的默认形状（见 resolvePhotoShape） */
+  shape?: PhotoShape
+  /** 方框照片的比例，没设过 = 1:1；只在模版允许调整（photoCustom）时生效 */
+  ratio?: PhotoRatio
 }
 
 // ---------- Cover Letter ----------

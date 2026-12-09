@@ -1,0 +1,281 @@
+/*
+ * Resume · Banner
+ * - 用负 margin 抵消纸张左右边距和第一页上边距，页眉色块铺到纸张边缘
+ */
+.rb {
+  --ink: #2f2f2f;
+  margin: calc(-1 * var(--margin-y)) calc(-1 * var(--margin-x)) 0;
+  color: #444;
+}
+@media print {
+  /* 打印时第一页顶部本来就没有边距（@page :first），不需要再往上拉 */
+  .rb {
+    margin-top: 0;
+  }
+}
+
+/* ---------- 页眉 ---------- */
+.rb-banner {
+  --circle: 23mm; /* 头像（首字母圆圈）的直径 */
+  --circle-inset: 5mm; /* 头像离色块右边（页边距内侧）的距离 */
+  --pad-top: calc(var(--margin-y) + 3mm);
+  --pad-bottom: 5mm;
+  display: flex;
+  align-items: center; /* 名字、职位在色块里上下居中 */
+  /* 色块至少有头像那么高（box-sizing 是 border-box，所以加上上下内边距） */
+  min-height: calc(var(--circle) + var(--pad-top) + var(--pad-bottom));
+  padding: var(--pad-top) var(--margin-x) var(--pad-bottom) var(--margin-x);
+  background: var(--accent);
+  color: #fff;
+}
+/* 名字、职位那一块：占满整行，右边给头像留位置；头像按这一块定位 */
+.rb-banner-text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding-right: calc(var(--circle) + var(--circle-inset) + 6mm);
+}
+/* 头像放在右下角：底边和职位对齐，往上伸出去的部分落在色块的上内边距里 */
+.rb-photo-slot {
+  position: absolute;
+  right: var(--circle-inset);
+  bottom: 0;
+}
+.rb-banner h1 {
+  margin: 0;
+  font-size: 2.6em;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.rb-tagline {
+  margin-top: 1.5mm;
+  font-size: 1.15em;
+  opacity: 0.9;
+}
+/* 首字母圆圈：白色细圈，中间一条竖线把两个字母隔开 */
+.rb-monogram {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2mm;
+  width: var(--circle);
+  height: var(--circle);
+  overflow: hidden;
+  border: 0.5mm solid #fff;
+  border-radius: 50%;
+  font-size: 1.8em;
+  line-height: 1;
+}
+/* 有头像时周围不要线：一圈柔和的白色发光（模糊、不留硬边）+ 一点很淡的投影，让头像和色块自然分开 */
+.rb-monogram.has-photo {
+  border: none;
+  box-shadow:
+    0 0 2.5mm 0.3mm rgb(255 255 255 / 0.16),
+    0 0.8mm 2.5mm rgb(0 0 0 / 0.12);
+}
+/* 头像：裁成圆形铺满圆圈 */
+.rb-monogram img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* 编辑页预览里圆圈和上传圆标是两个并排的按钮，外面包一层定位 */
+.rb-monogram-wrap {
+  flex: none;
+}
+/* 圆圈按钮：去掉按钮默认样式，看起来和普通圆圈一样；悬停时稍微变暗，提示可以点着编辑 */
+.rb-monogram-btn {
+  padding: 0;
+  background: none;
+  color: #fff;
+  font-family: inherit;
+  cursor: pointer;
+}
+.rb-monogram-btn:hover {
+  background: rgb(255 255 255 / 0.12);
+  filter: brightness(0.95);
+}
+/* 右下角的上传圆标：点了上传新头像；打印时随 app-chrome 隐藏 */
+.rb-photo-upload {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 7.5mm;
+  height: 7.5mm;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: background 0.15s, color 0.15s;
+}
+.rb-photo-upload:hover,
+.rb-photo-upload:focus-visible {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 0.4mm #fff, 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.rb-photo-upload svg {
+  width: 4mm;
+  height: 4mm;
+  stroke-width: 2;
+}
+.rb-monogram-sep {
+  width: 0.3mm;
+  height: 8mm;
+  background: #fff;
+}
+
+/* 联系方式栏：主题色的浅色底、深色字，每项前面一个主题色图标。
+   三项及以下：居中，项与项之间 10mm；四项（.spread）：两端对齐铺满一行，最小间距 5mm。实在放不下（如网址很长）才换行 */
+.rb-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5mm 10mm;
+  margin: 0;
+  padding: 2.8mm var(--margin-x) 2.8mm var(--margin-x);
+  list-style: none;
+  background: color-mix(in srgb, var(--accent) 28%, #fff); /* 主题色的浅色，跟着主题色变 */
+  color: var(--ink);
+  font-size: 0.95em;
+}
+.rb-contact.spread {
+  justify-content: space-between;
+  column-gap: 5mm;
+}
+.rb-contact li {
+  display: flex;
+  align-items: center;
+  gap: 1.8mm;
+  white-space: nowrap;
+}
+.rb-contact-icon {
+  flex: none;
+  color: var(--accent);
+  width: 3.6mm;
+  height: 3.6mm;
+  stroke-width: 2;
+}
+
+/* ---------- 正文 ---------- */
+.rb-body {
+  padding: 4mm var(--margin-x) 4mm var(--margin-x);
+}
+.rb-intro {
+  position: relative;
+}
+/* 开头这段没有标题，编辑铅笔放在段落右上角外面（右边页边距的空白里） */
+.rb-intro .section-edit-btn {
+  position: absolute;
+  top: 0;
+  right: -5mm;
+  margin: 0;
+  color: var(--accent);
+}
+.rb-text {
+  margin: 0;
+  white-space: pre-line;
+}
+
+.rb-section {
+  margin-top: calc(var(--gap) * 1.4);
+}
+/* 区块标题：主题色，下面一条银色细线，从左往右渐渐淡出，线下带一点柔和的阴影 */
+.rb-section h2 {
+  position: relative;
+  display: flex;
+  align-items: center;
+  margin: 0 0 4mm;
+  padding: 0 0 2mm;
+  font-size: 1.35em;
+  font-weight: 700;
+  color: var(--accent);
+  break-after: avoid; /* 标题不要单独留在上一页底部 */
+}
+.rb-section h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  /* 用整像素：0.35mm 这种小数高度在屏幕上会因为所在位置不同，有的线被渲染得更粗更糊 */
+  height: 1px;
+  background: linear-gradient(to right, #a9aeb6, #d7dade 60%, rgb(215 218 222 / 0));
+  box-shadow: 0 2px 4px rgb(120 128 140 / 0.18);
+}
+
+/* List：不加框、不加圆点，一条条横着排，排满一行自动换行；条与条之间留宽一点的空隙来区分 */
+.rb-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5mm 8mm;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+}
+
+/* Detailed list：标签加粗，副标签斜体，下面是要点 */
+.rb-group {
+  break-inside: avoid;
+}
+.rb-group + .rb-group {
+  margin-top: calc(var(--gap) * 0.8);
+}
+.rb-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 2.5mm;
+}
+.rb-group-title {
+  font-weight: 700;
+  color: var(--ink);
+}
+.rb-group-sub {
+  font-style: italic;
+}
+.rb-links {
+  font-size: 0.95em;
+  color: #666;
+}
+
+/* 经历：左边时间，右边内容 */
+.rb-entry {
+  display: grid;
+  grid-template-columns: 22mm 1fr;
+  gap: 4mm;
+  break-inside: avoid; /* 一段经历尽量不被分页切开 */
+}
+.rb-entry + .rb-entry {
+  margin-top: calc(var(--gap) * 1.3);
+}
+.rb-date {
+  font-size: 0.95em;
+}
+.rb-entry-title {
+  font-size: 1.1em;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rb-entry-sub {
+  margin-top: 0.5mm;
+  font-style: italic;
+}
+
+.rb-group ul,
+.rb-entry ul {
+  margin: 1mm 0 0;
+  padding-left: var(--bullet-indent, 4mm);
+  list-style-type: var(--bullet, none);
+}
+.rb-group li,
+.rb-entry li {
+  white-space: pre-line;
+}
