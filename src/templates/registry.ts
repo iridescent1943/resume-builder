@@ -1,6 +1,8 @@
 import type { CSSProperties, ComponentType } from 'react'
-import type { CoverLetterData, DocStyle, DocType, PhotoSettings, PhotoShape, Profile, ResumeData } from '../types'
+import type { CoverLetterData, DocStyle, DocType, ListLayout, PhotoSettings, PhotoShape, Profile, ResumeData } from '../types'
 import ClassicCoverLetter from './coverLetter/Classic'
+import BannerCoverLetter from './coverLetter/Banner'
+import CenteredCoverLetter from './coverLetter/Centered'
 import SimpleResume from './resume/Simple'
 import ElegantResume from './resume/Elegant'
 import BannerResume from './resume/Banner'
@@ -22,6 +24,8 @@ export interface TemplateProps<D> {
    */
   onEditPhoto?: () => void
   onUploadPhoto?: () => void
+  /** 只有编辑页的预览会传（photoSides 的模版）：照片换到页眉另一边 */
+  onSwapPhotoSide?: () => void
 }
 
 export interface TemplateDef<D> {
@@ -38,6 +42,12 @@ export interface TemplateDef<D> {
   photoShapes?: readonly PhotoShape[]
   /** 允许用户在 Edit photo 里调整方框照片的比例；模版组件要按 photo.ratio 画照片。照片宽度由模版自己定 */
   photoCustom?: boolean
+  /** 预览里可以用 ⇄ 按钮把照片换到页眉另一边（photo.side） */
+  photoSides?: boolean
+  /** Simple list 的默认排法，用户可按区块修改（section.listLayout）。不填 = lines */
+  listLayout?: ListLayout
+  /** 区块标题默认显示图标，用户可按区块关闭（section.showIcon） */
+  sectionIcons?: boolean
 }
 
 /**
@@ -47,12 +57,14 @@ export interface TemplateDef<D> {
  */
 export const coverLetterTemplates: TemplateDef<CoverLetterData>[] = [
   { id: 'classic', name: 'One', component: ClassicCoverLetter, photoShapes: ['circle'] },
+  { id: 'banner', name: 'Two', component: BannerCoverLetter, fullBleedTop: true, photoShapes: ['square', 'circle'], photoCustom: true, photoSides: true },
+  { id: 'centered', name: 'Three', component: CenteredCoverLetter },
 ]
 
 export const resumeTemplates: TemplateDef<ResumeData>[] = [
-  { id: 'simple', name: 'One', component: SimpleResume, fullBleedTop: true },
+  { id: 'simple', name: 'One', component: SimpleResume, fullBleedTop: true, sectionIcons: true },
   { id: 'elegant', name: 'Two', component: ElegantResume, photoShapes: ['square', 'circle'], photoCustom: true },
-  { id: 'banner', name: 'Three', component: BannerResume, fullBleedTop: true, photoShapes: ['circle'] },
+  { id: 'banner', name: 'Three', component: BannerResume, fullBleedTop: true, photoShapes: ['square', 'circle'], photoCustom: true, photoSides: true, listLayout: 'inline' },
 ]
 
 export const templatesFor = (doc: DocType) =>

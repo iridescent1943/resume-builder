@@ -45,15 +45,18 @@ function DocumentPreview({ doc }: { doc: DocType }) {
   const editLetter = useUi((s) => s.editLetter)
   const letterTpl = coverLetterTemplates.find((t) => t.id === coverLetter.templateId) ?? coverLetterTemplates[0]
   const tpl = resumeTemplates.find((t) => t.id === resume.templateId) ?? resumeTemplates[0]
-  const { photoShapes, photoCustom } = doc === 'coverLetter' ? letterTpl : tpl
+  const { photoShapes, photoCustom, photoSides } = doc === 'coverLetter' ? letterTpl : tpl
   // 带照片的模版：预览里点照片 = 重新剪裁（没照片时选照片），点上传圆标 = 选新照片（失败时弹窗提示，预览里没地方放文字）
   const photoPicker = usePhotoPicker({ doc, alertOnError: true, shapes: photoShapes ?? ['circle'], custom: photoCustom })
+  const setPhoto = useStore((s) => s.setPhoto)
+  const photoSide = (doc === 'coverLetter' ? coverLetter : resume).photo?.side
+  const swapPhotoSide = showEdit && photoSides ? () => setPhoto(doc, { side: photoSide === 'left' ? 'right' : 'left' }) : undefined
 
   if (doc === 'coverLetter') {
     const T = letterTpl.component
     return (
       <>
-        <Preview style={coverLetter.style} maxPages={1} controls={<EditButtonsToggle />}>
+        <Preview style={coverLetter.style} maxPages={1} fullBleedTop={letterTpl.fullBleedTop} controls={<EditButtonsToggle />}>
           {/* 开着编辑按钮时：信件正文旁边有铅笔，点了打开 Edit letter 弹窗；头像圆圈可以点着换照片。关掉就是干净的成品样子 */}
           <T
             profile={profile}
@@ -61,6 +64,7 @@ function DocumentPreview({ doc }: { doc: DocType }) {
             photo={coverLetter.photo}
             onEditPhoto={showEdit && photoShapes ? photoPicker.edit : undefined}
             onUploadPhoto={showEdit && photoShapes ? photoPicker.pick : undefined}
+            onSwapPhotoSide={swapPhotoSide}
             onEditSection={showEdit ? () => editLetter(true) : undefined}
           />
         </Preview>
@@ -86,6 +90,7 @@ function DocumentPreview({ doc }: { doc: DocType }) {
           onEditSection={showEdit ? editSection : undefined}
           onEditPhoto={showEdit && photoShapes ? photoPicker.edit : undefined}
           onUploadPhoto={showEdit && photoShapes ? photoPicker.pick : undefined}
+          onSwapPhotoSide={swapPhotoSide}
         />
       </Preview>
       {photoPicker.element}

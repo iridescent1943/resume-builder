@@ -4,6 +4,7 @@ import type {
   DocStyle,
   Entry,
   ListItem,
+  ListLayout,
   NumberingStyle,
   PhotoRatio,
   PhotoShape,
@@ -256,3 +257,5 @@ export const withLetterPlaceholder = (d: CoverLetterData, name: string): CoverLe
   ...d,
   body: d.body?.trim() ? d.body : `${LETTER_PLACEHOLDER}\n${name}`,
 })
+
+export const resolveListLayout = (s: ResumeSection, templateDefault: ListLayout = 'lines'): ListLayout => s.listLayout ?? templateDefault

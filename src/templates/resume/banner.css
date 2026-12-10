@@ -16,7 +16,8 @@
 
 /* ---------- 页眉 ---------- */
 .rb-banner {
-  --circle: 23mm; /* 头像（首字母圆圈）的直径 */
+  --circle: 23mm; /* 照片高度固定，宽度随比例变 */
+  --photo-w: calc(var(--circle) / var(--photo-hw, 1));
   --circle-inset: 5mm; /* 头像离色块右边（页边距内侧）的距离 */
   --pad-top: calc(var(--margin-y) + 3mm);
   --pad-bottom: 5mm;
@@ -33,10 +34,27 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  padding-right: calc(var(--circle) + var(--circle-inset) + 6mm);
+  padding-right: calc(var(--photo-w) + var(--circle-inset) + 6mm);
 }
-/* 头像放在右下角：底边和职位对齐，往上伸出去的部分落在色块的上内边距里 */
-.rb-photo-slot {
+.photo-left .rb-banner-text {
+  padding-right: 0;
+  padding-left: calc(var(--photo-w) + 6mm);
+}
+.photo-left .bp.rb-photo-slot {
+  right: auto;
+  left: 0;
+}
+/* 照片在左边但没上传：打印时占位隐藏，文字居中，不留空位 */
+@media print {
+  .photo-left.photo-empty .rb-banner-text {
+    padding-left: 0;
+    text-align: center;
+  }
+}
+/* 照片放在右下角：底边和职位对齐，往上伸出去的部分落在色块的上内边距里。
+   用 .bp.rb-photo-slot 提高优先级，覆盖 .bp 的 position: relative */
+.bp.rb-photo-slot {
+  --photo-size: var(--photo-w);
   position: absolute;
   right: var(--circle-inset);
   bottom: 0;
@@ -52,85 +70,6 @@
   font-size: 1.15em;
   opacity: 0.9;
 }
-/* 首字母圆圈：白色细圈，中间一条竖线把两个字母隔开 */
-.rb-monogram {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2mm;
-  width: var(--circle);
-  height: var(--circle);
-  overflow: hidden;
-  border: 0.5mm solid #fff;
-  border-radius: 50%;
-  font-size: 1.8em;
-  line-height: 1;
-}
-/* 有头像时周围不要线：一圈柔和的白色发光（模糊、不留硬边）+ 一点很淡的投影，让头像和色块自然分开 */
-.rb-monogram.has-photo {
-  border: none;
-  box-shadow:
-    0 0 2.5mm 0.3mm rgb(255 255 255 / 0.16),
-    0 0.8mm 2.5mm rgb(0 0 0 / 0.12);
-}
-/* 头像：裁成圆形铺满圆圈 */
-.rb-monogram img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-/* 编辑页预览里圆圈和上传圆标是两个并排的按钮，外面包一层定位 */
-.rb-monogram-wrap {
-  flex: none;
-}
-/* 圆圈按钮：去掉按钮默认样式，看起来和普通圆圈一样；悬停时稍微变暗，提示可以点着编辑 */
-.rb-monogram-btn {
-  padding: 0;
-  background: none;
-  color: #fff;
-  font-family: inherit;
-  cursor: pointer;
-}
-.rb-monogram-btn:hover {
-  background: rgb(255 255 255 / 0.12);
-  filter: brightness(0.95);
-}
-/* 右下角的上传圆标：点了上传新头像；打印时随 app-chrome 隐藏 */
-.rb-photo-upload {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  place-items: center;
-  width: 7.5mm;
-  height: 7.5mm;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: #fff;
-  color: var(--accent);
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
-  transition: background 0.15s, color 0.15s;
-}
-.rb-photo-upload:hover,
-.rb-photo-upload:focus-visible {
-  background: var(--accent);
-  color: #fff;
-  box-shadow: 0 0 0 0.4mm #fff, 0 1px 4px rgb(0 0 0 / 0.25);
-}
-.rb-photo-upload svg {
-  width: 4mm;
-  height: 4mm;
-  stroke-width: 2;
-}
-.rb-monogram-sep {
-  width: 0.3mm;
-  height: 8mm;
-  background: #fff;
-}
-
 /* 联系方式栏：主题色的浅色底、深色字，每项前面一个主题色图标。
    三项及以下：居中，项与项之间 10mm；四项（.spread）：两端对齐铺满一行，最小间距 5mm。实在放不下（如网址很长）才换行 */
 .rb-contact {
@@ -198,6 +137,14 @@
   color: var(--accent);
   break-after: avoid; /* 标题不要单独留在上一页底部 */
 }
+.rb-section-icon {
+  display: inline-flex;
+  margin-right: 0.4em;
+}
+.rb-section-icon svg {
+  width: 0.9em;
+  height: 0.9em;
+}
 .rb-section h2::after {
   content: '';
   position: absolute;
@@ -219,6 +166,11 @@
   padding: 0;
   list-style: none;
   color: var(--ink);
+}
+
+.rb-chips.lines {
+  flex-direction: column;
+  gap: 1mm;
 }
 
 /* Detailed list：标签加粗，副标签斜体，下面是要点 */

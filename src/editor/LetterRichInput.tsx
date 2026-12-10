@@ -304,6 +304,7 @@ export default function LetterRichInput({
         onClick={onClick}
         onMouseOver={onMouseOver}
       />
+      <p className="format-hint">Shift+Enter for a new line without spacing</p>
       {linkAt && <LinkDialog initialText={selectedText(linkAt)} onSubmit={insertLink} onCancel={cancelLink} />}
     </div>
   )

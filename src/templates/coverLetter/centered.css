@@ -1,0 +1,55 @@
+/* Cover letter · Centered */
+.clm {
+  color: #374151;
+}
+
+/* ---------- 页眉 ---------- */
+.clm-header {
+  padding-bottom: 5mm;
+  border-bottom: 0.9mm double var(--accent);
+  text-align: center;
+}
+.clm-name {
+  margin: 0;
+  font-size: calc(24em / 11);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.clm-tagline {
+  margin: 2mm 0 0;
+  font-size: 1.05em;
+  font-style: italic;
+  color: #6b7280;
+}
+.clm-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 1mm;
+  margin: 3.5mm 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9em;
+  color: #4b5563;
+}
+.clm-contact li {
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere; /* 长网址可以断行 */
+}
+.clm-contact li + li::before {
+  content: '';
+  flex: none;
+  width: 0.3mm;
+  height: 0.9em;
+  margin: 0 3.5mm;
+  background: var(--accent);
+}
+
+/* ---------- 正文 ---------- */
+.clm-letter {
+  margin-top: 12mm;
+}

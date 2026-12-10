@@ -1,0 +1,36 @@
+/* 求职信正文共用样式（Banner、Centered），结构见 letterText.tsx */
+.cl-body .letter-block {
+  margin: 0 0 var(--gap);
+}
+.cl-body p {
+  margin: 0;
+  white-space: pre-line; /* 保留段内换行，用于落款 */
+}
+.cl-body ul,
+.cl-body ol {
+  margin: 0;
+}
+/* 列表符号由 letterListVars 设置 */
+.cl-body ul {
+  padding-left: var(--bullet-indent, 5mm);
+  list-style-type: var(--bullet, disc);
+}
+.cl-body ol {
+  padding-left: var(--numbering-indent, 5mm);
+  list-style-type: var(--numbering, decimal);
+}
+.cl-body li::marker {
+  color: var(--accent);
+}
+
+.cl-letter {
+  position: relative;
+}
+.cl-letter-edit {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: 1mm;
+  font-size: 1.5em;
+  color: var(--accent);
+}

@@ -145,7 +145,7 @@ export default function StylePanel({ doc }: { doc: DocType }) {
         <div className="modal-body">
           <h2>Choose a template</h2>
           <div className="template-picker">
-            {/* 左：缩略图列表，单击切换右边的大预览，双击直接使用。当前在用的排第一个，左上角一个绿色 Current 标签 */}
+            {/* 左：缩略图列表，单击切换右边的大预览，双击直接使用。当前在用的排第一个，顶部带 Current 横幅 */}
             <div className="template-picker-list" style={{ maxHeight: (bigWidth * 297) / 210 + 28 + 40 }}>
               {ordered.map((t) => (
                 <button

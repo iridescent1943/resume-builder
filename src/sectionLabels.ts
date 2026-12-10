@@ -128,7 +128,7 @@ export function withSectionPlaceholders(data: ResumeData): ResumeData {
           end: e.end.trim() || PH.end, // To 必填：没填时显示占位文字
           // 下面两项也补上，让预览看起来像一份完整的简历
           subtitle: e.subtitle.trim() || labels.subtitlePh,
-          details: e.details.trim() ? e.details : PH.itemText, // 和 Bullet list 一样
+          details: e.details.trim() ? e.details : PH.itemText, // 和 Simple list 一样
         })),
       }
     }),

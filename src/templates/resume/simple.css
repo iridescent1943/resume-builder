@@ -132,6 +132,15 @@
   margin-bottom: 1.2mm;
   font-size: 1.1em;
 }
+.rc-list.inline {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 8mm;
+}
+/* 菱形对齐第一行文字（列表项字号 1.1em） */
+.rc-list.inline::before {
+  top: calc(var(--line-height) * 0.55em - 1.4mm);
+}
 
 /* ---------- Detailed list：标签一行，下面是要点 ---------- */
 .rc-group {

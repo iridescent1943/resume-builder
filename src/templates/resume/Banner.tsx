@@ -1,7 +1,9 @@
-import { Fragment, type ReactNode } from 'react'
-import { Globe, ImagePlus, Mail, MapPin, Phone, type LucideIcon } from 'lucide-react'
+import { createElement, type CSSProperties, type ReactNode } from 'react'
+import { Globe, Mail, MapPin, Phone, type LucideIcon } from 'lucide-react'
+import BannerPhoto from '../BannerPhoto'
 import SectionEditButton from '../SectionEditButton'
-import { bulletVars, detailItems } from '../../defaults'
+import { iconFor, showSectionIcon } from '../../icons'
+import { bulletVars, detailItems, photoHW, resolveListLayout } from '../../defaults'
 import type { PhotoSettings, Profile, ResumeData, ResumeSection } from '../../types'
 import { richText, urlText } from '../richText'
 import { linkItems } from '../../sectionLabels'
@@ -11,28 +13,21 @@ import './banner.css'
 
 /**
  * Resume · Banner（界面上的名字见 registry.ts）
- * - 页眉：主题色通栏，左边白色名字，右边一个白色细圈：上传了头像显示圆形头像，没有就显示姓名首字母（如 Full Name → F | N）
+ * - 页眉：主题色通栏，左边白色名字，选填照片（见 BannerPhoto）
  * - 下面一条浅色的联系方式栏：每项前面一个主题色图标，三项、四项都尽量排在一行
  * - 正文单栏：第一个 Paragraph（一般是 Summary）不显示标题，直接接在页眉下面；
  *   其余区块标题是主题色，下面一条渐渐淡出的银色细线；List 不加框、不加圆点横着排；经历左边是时间（开始、结束分两行）
  */
-
-/** 姓名首字母：第一个词和最后一个词的首字母，大写 */
-function initials(name: string) {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  if (!words.length) return []
-  return words.length === 1 ? [words[0][0]] : [words[0][0], words[words.length - 1][0]]
-}
 
 function SectionBody({ section }: { section: ResumeSection }) {
   switch (section.kind) {
     case 'text':
       return <p className="rb-text">{richText(section.text)}</p>
 
-    // 不加框、不加圆点，一条条横着排，排满一行自动换行
+    // 不加框、不加圆点
     case 'list':
       return (
-        <ul className="rb-chips">
+        <ul className={`rb-chips${resolveListLayout(section, 'inline') === 'lines' ? ' lines' : ''}`}>
           {section.items.map((it) => (
             <li key={it.id}>
               {it.label && <strong>{it.label}: </strong>}
@@ -100,24 +95,14 @@ function Header({
   photo,
   onEditPhoto,
   onUploadPhoto,
+  onSwapPhotoSide,
 }: {
   profile: Profile
   photo?: PhotoSettings
   onEditPhoto?: () => void
   onUploadPhoto?: () => void
+  onSwapPhotoSide?: () => void
 }) {
-  const letters = initials(profile.name)
-  // 圆圈里：上传了头像就显示头像，否则显示首字母（如 Full Name → F | N）
-  const circle = photo?.image ? (
-    <img src={photo.image} alt="" />
-  ) : (
-    letters.map((l, i) => (
-      <Fragment key={i}>
-        {i > 0 && <span className="rb-monogram-sep" />}
-        <span>{l.toUpperCase()}</span>
-      </Fragment>
-    ))
-  )
   // 联系方式前面用图标，不写 Address / Phone 这样的文字标签
   const contacts: [string, LucideIcon, ReactNode][] = []
   if (profile.location) contacts.push(['location', MapPin, profile.location])
@@ -126,35 +111,12 @@ function Header({
   if (profile.website) contacts.push(['website', Globe, urlText(profile.website)])
   return (
     <header className="rb-header">
-      <div className="rb-banner">
-        {/* 名字和职位在色块里上下居中；头像（首字母圆圈）放在这一块的右下角，底边和职位（没填职位时是名字）对齐，
-            顶部可以伸进色块的上内边距里，不影响文字的位置 */}
+      <div className={`rb-banner${photo?.side === 'left' ? ' photo-left' : ''}${photo?.image ? '' : ' photo-empty'}`} style={{ '--photo-hw': photoHW(photo?.shape ?? 'square', photo?.ratio) } as CSSProperties}>
+        {/* 名字和职位在色块里上下居中；照片底边和职位对齐，顶部可以伸进色块的上内边距 */}
         <div className="rb-banner-text">
           <h1>{profile.name}</h1>
           {profile.jobTitle && <div className="rb-tagline">{profile.jobTitle}</div>}
-          {/* 编辑页预览开着编辑按钮时：点圆圈 = 编辑头像（没头像时上传），点右下角上传圆标 = 上传新头像。两个是并排的按钮，不能嵌套 */}
-          {onEditPhoto ? (
-            <div className="rb-photo-slot rb-monogram-wrap">
-              <button
-                type="button"
-                className={`rb-monogram rb-monogram-btn${photo?.image ? ' has-photo' : ''}`}
-                title={photo?.image ? 'Edit photo' : 'Upload photo (optional)'}
-                aria-label={photo?.image ? 'Edit photo' : 'Upload photo (optional)'}
-                onClick={onEditPhoto}
-              >
-                {circle}
-              </button>
-              <button type="button" className="rb-photo-upload app-chrome" title="Upload a new photo" aria-label="Upload a new photo" onClick={onUploadPhoto}>
-                <ImagePlus />
-              </button>
-            </div>
-          ) : (
-            (photo?.image || letters.length > 0) && (
-              <div className={`rb-photo-slot rb-monogram${photo?.image ? ' has-photo' : ''}`} aria-hidden>
-                {circle}
-              </div>
-            )
-          )}
+          <BannerPhoto className="rb-photo-slot" defaultShape="square" photo={photo} onEditPhoto={onEditPhoto} onUploadPhoto={onUploadPhoto} onSwapSide={onSwapPhotoSide} />
         </div>
       </div>
       {contacts.length > 0 && (
@@ -172,7 +134,7 @@ function Header({
   )
 }
 
-export default function BannerResume({ profile, data, photo, onEditSection, onEditPhoto, onUploadPhoto }: TemplateProps<ResumeData>) {
+export default function BannerResume({ profile, data, photo, onEditSection, onEditPhoto, onUploadPhoto, onSwapPhotoSide }: TemplateProps<ResumeData>) {
   const visible = data.sections.filter((s) => s.visible)
   // 排在最前面的区块如果是 Paragraph（一般是 Summary），不显示标题，直接接在页眉下面
   const intro = visible[0]?.kind === 'text' ? visible[0] : undefined
@@ -180,7 +142,7 @@ export default function BannerResume({ profile, data, photo, onEditSection, onEd
 
   return (
     <div className="rb">
-      <Header profile={profile} photo={photo} onEditPhoto={onEditPhoto} onUploadPhoto={onUploadPhoto} />
+      <Header profile={profile} photo={photo} onEditPhoto={onEditPhoto} onUploadPhoto={onUploadPhoto} onSwapPhotoSide={onSwapPhotoSide} />
       <div className="rb-body">
         {intro && (
           <section className="rb-intro">
@@ -191,6 +153,11 @@ export default function BannerResume({ profile, data, photo, onEditSection, onEd
         {rest.map((s) => (
           <section className="rb-section" key={s.id}>
             <h2>
+              {showSectionIcon(s, false) && (
+                <span className="rb-section-icon" aria-hidden>
+                  {createElement(iconFor(s.icon), { strokeWidth: 2 })}
+                </span>
+              )}
               {s.title}
               {onEditSection && <SectionEditButton title={s.title} onClick={() => onEditSection(s.id)} />}
             </h2>

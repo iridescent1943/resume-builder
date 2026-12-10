@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from 'react'
-import { iconFor } from '../../icons'
+import { iconFor, showSectionIcon } from '../../icons'
 import SectionEditButton from '../SectionEditButton'
-import { bulletVars, detailItems } from '../../defaults'
+import { bulletVars, detailItems, resolveListLayout } from '../../defaults'
 import type { Profile, ResumeData, ResumeSection } from '../../types'
 import { richText, urlText } from '../richText'
 import { linkItems } from '../../sectionLabels'
@@ -20,7 +20,19 @@ function SectionBody({ section }: { section: ResumeSection }) {
     case 'text':
       return <p className="rc-text rc-marker">{richText(section.text)}</p>
 
+    // 横排时整组只放一个菱形
     case 'list':
+      if (resolveListLayout(section) === 'inline')
+        return (
+          <ul className="rc-list inline rc-marker">
+            {section.items.map((it) => (
+              <li key={it.id}>
+                {it.label && <strong>{it.label}: </strong>}
+                {richText(it.text)}
+              </li>
+            ))}
+          </ul>
+        )
       return (
         <ul className="rc-list">
           {section.items.map((it) => (
@@ -65,7 +77,7 @@ function SectionBody({ section }: { section: ResumeSection }) {
             <div className="rc-entry rc-marker" key={e.id} style={bulletVars(e.bullet)}>
               {/* 时间分两行：第一行开始，第二行结束 */}
               <div className="rc-date">
-                {e.start && <div>{e.start}</div>}
+                {e.start && <div>{e.end ? `${e.start} -` : e.start}</div>}
                 {e.end && <div>{e.end}</div>}
               </div>
               <div className="rc-entry-main">
@@ -115,9 +127,11 @@ export default function SimpleResume({ profile, data, onEditSection }: TemplateP
           .map((s) => (
             <section className="rc-section" key={s.id}>
               <h2>
-                <span className="rc-icon" aria-hidden>
-                  {createElement(iconFor(s.icon), { strokeWidth: 2 })}
-                </span>
+                {showSectionIcon(s, true) && (
+                  <span className="rc-icon" aria-hidden>
+                    {createElement(iconFor(s.icon), { strokeWidth: 2 })}
+                  </span>
+                )}
                 {s.title}
                 {onEditSection && <SectionEditButton title={s.title} onClick={() => onEditSection(s.id)} />}
               </h2>

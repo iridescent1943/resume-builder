@@ -11,15 +11,16 @@ import {
 import { restrictToParentElement, restrictToVerticalAxis } from '@dnd-kit/modifiers'
 import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { ArrowDown, ArrowUp, Eye, EyeOff, Plus, Trash2, type LucideIcon } from 'lucide-react'
+import { ArrowDown, ArrowUp, Ban, Eye, EyeOff, Plus, Trash2, type LucideIcon } from 'lucide-react'
 import { TextArea, TextInput } from '../components/fields'
 import ConfirmDialog from '../components/ConfirmDialog'
 import Select from '../components/Select'
-import { BULLETS, newEntry, newListItem, newSection } from '../defaults'
-import { DEFAULT_ICON, ICON_OPTIONS, suggestIcon } from '../icons'
+import { BULLETS, newEntry, newListItem, newSection, resolveListLayout } from '../defaults'
+import { DEFAULT_ICON, ICON_OPTIONS, showSectionIcon, suggestIcon } from '../icons'
 import { useStore } from '../store'
+import { resumeTemplates } from '../templates/registry'
 import { useUi } from '../uiStore'
-import type { ResumeSection, SectionKind } from '../types'
+import type { ListLayout, ResumeSection, SectionKind } from '../types'
 import LinksInput from './LinksInput'
 import ListStylePicker from './ListStylePicker'
 import ProfileEditor from './ProfileEditor'
@@ -27,12 +28,17 @@ import { SECTION_PLACEHOLDERS as PH, entryLabels } from '../sectionLabels'
 
 const KIND_LABEL: Record<SectionKind, string> = {
   text: 'Paragraph',
-  list: 'Bullet list',
+  list: 'Simple list',
   detailed: 'Detailed list',
   entries: 'Dated items',
 }
 
 const KIND_OPTIONS = (Object.keys(KIND_LABEL) as SectionKind[]).map((k) => ({ value: k, label: KIND_LABEL[k] }))
+
+const LAYOUT_OPTIONS: { value: ListLayout; label: string }[] = [
+  { value: 'inline', label: 'Side by side' },
+  { value: 'lines', label: 'One per line' },
+]
 
 /**
  * 切换区块类型：三种内容（text / items / entries）是分开存的，切换不会丢数据，切回来原样还在（list 和 detailed 共用 items）；
@@ -140,7 +146,7 @@ function SectionContent({ section, patch }: { section: ResumeSection; patch: (p:
                 className="details-input"
                 rows={3}
                 aria-label="Details (blank line between items)"
-                placeholder={PH.itemText} // 和 Bullet list 的 Details 同一个占位文字
+                placeholder={PH.itemText} // 和 Simple list 的 Details 同一个占位文字
                 value={e.details}
                 onChange={(ev) => setEntry(e.id, { details: ev.target.value })}
               />
@@ -203,16 +209,40 @@ function ItemActions({
   )
 }
 
-function IconPicker({ value, onChange, hint }: { value: string; onChange: (icon: string) => void; hint?: string }) {
+const useResumeTemplate = () => useStore((s) => resumeTemplates.find((t) => t.id === s.resume.templateId) ?? resumeTemplates[0])
+
+const useSectionIcons = () => !!useResumeTemplate().sectionIcons
+
+/** 和模版默认一致时不存 showIcon，换模版时跟随新模版的默认 */
+function iconPatch(icon: string | null, templateDefault: boolean): Partial<ResumeSection> {
+  const show = icon !== null
+  return { ...(icon !== null && { icon }), showIcon: show === templateDefault ? undefined : show }
+}
+
+const NO_ICON_LABEL = 'None'
+
+/** value 为 null = 不显示图标 */
+function IconPicker({ value, onChange, hint }: { value: string | null; onChange: (icon: string | null) => void; hint?: string }) {
   const accent = useStore((s) => s.resume.style.color)
   const current = ICON_OPTIONS.find((o) => o.key === value)
   return (
     <div className="field">
       <span>
-        Icon: <b>{current?.label ?? value}</b>
+        Icon: <b>{value === null ? NO_ICON_LABEL : (current?.label ?? value)}</b>
         {hint && <em className="icon-hint"> {hint}</em>}
       </span>
       <div className="icon-picker" role="radiogroup" style={{ '--accent': accent } as CSSProperties}>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={value === null}
+          aria-label={NO_ICON_LABEL}
+          title={NO_ICON_LABEL}
+          className={`icon-none${value === null ? ' active' : ''}`}
+          onClick={() => onChange(null)}
+        >
+          <Ban size={16} />
+        </button>
         {ICON_OPTIONS.map(({ key, label, Icon }) => (
           <button
             key={key}
@@ -232,6 +262,39 @@ function IconPicker({ value, onChange, hint }: { value: string; onChange: (icon:
   )
 }
 
+function SegmentedField<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: T
+  options: { value: T; label: string }[]
+  onChange: (value: T) => void
+}) {
+  const accent = useStore((s) => s.resume.style.color)
+  return (
+    <div className="field segmented-field">
+      <span>{label}</span>
+      <div className="segmented" role="radiogroup" aria-label={label} style={{ '--accent': accent } as CSSProperties}>
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={o.value === value}
+            className={o.value === value ? 'active' : ''}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 /**
  * 区块编辑弹窗：内容多的区块在侧栏里展开不方便，所以放进一个大弹窗里编辑。
  * 和 Letter 弹窗一样改的是草稿：Save 才写进简历；Cancel、Esc 放弃修改（点遮罩不关闭，免得误点丢掉内容）。
@@ -242,6 +305,8 @@ function SectionEditDialog({ section, onClose }: { section: ResumeSection; onClo
   const ref = useRef<HTMLDialogElement>(null)
   // 打开时把当前区块复制一份当草稿（每次打开都重新挂载这个组件，见外面的 key）
   const [draft, setDraft] = useState(section)
+  const sectionIcons = useSectionIcons()
+  const tplLayout = useResumeTemplate().listLayout ?? 'lines'
   const patch = (p: Partial<ResumeSection>) => setDraft((d) => ({ ...d, ...p }))
 
   useEffect(() => {
@@ -276,7 +341,18 @@ function SectionEditDialog({ section, onClose }: { section: ResumeSection; onClo
             <TextInput label="Section name" placeholder={PH.name} value={draft.title} onChange={(title) => patch({ title })} />
             <Select label="Type" value={draft.kind} options={KIND_OPTIONS} onChange={(kind) => patch(kindPatch(draft, kind))} />
           </div>
-          <IconPicker value={draft.icon ?? DEFAULT_ICON} onChange={(icon) => patch({ icon })} />
+          <IconPicker
+            value={showSectionIcon(draft, sectionIcons) ? (draft.icon ?? DEFAULT_ICON) : null}
+            onChange={(icon) => patch(iconPatch(icon, sectionIcons))}
+          />
+          {draft.kind === 'list' && (
+            <SegmentedField
+              label="Item layout"
+              value={resolveListLayout(draft, tplLayout)}
+              options={LAYOUT_OPTIONS}
+              onChange={(v) => patch({ listLayout: v === tplLayout ? undefined : v })}
+            />
+          )}
           <SectionContent section={draft} patch={patch} />
         </div>
         {/* 底部一栏：左边 Add item，右边 Cancel / Save */}
@@ -372,13 +448,15 @@ export default function ResumeEditor() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [newTitle, setNewTitle] = useState('')
   const [newKind, setNewKind] = useState<SectionKind>('list')
-  // null = 根据标题自动推荐；用户点选过之后就固定为选中的图标
-  const [newIcon, setNewIcon] = useState<string | null>(null)
+  // undefined = 未选择（按模版默认），null = None
+  const [newIcon, setNewIcon] = useState<string | null | undefined>(undefined)
   // 等待确认删除的区块（null = 没有弹窗）
   const [pendingDelete, setPendingDelete] = useState<ResumeSection | null>(null)
   // 正在编辑的区块（null = 编辑弹窗关着）
   const editSection = useUi((s) => s.editSection)
-  const effectiveNewIcon = newIcon ?? suggestIcon(newTitle)
+  const sectionIcons = useSectionIcons()
+  const suggestedNewIcon = suggestIcon(newTitle, sections.map((s) => s.icon))
+  const shownNewIcon = newIcon === undefined ? (sectionIcons ? suggestedNewIcon : null) : newIcon
 
   // 拖动排序（dnd-kit）：鼠标按下后移动 5px 才算开始拖，单击仍然是打开编辑；
   // 触屏要长按 200ms 才开始拖，不影响正常上下滑动页面
@@ -400,7 +478,11 @@ export default function ResumeEditor() {
 
   // 新建后直接打开它的编辑弹窗，接着填内容
   const addSection = () => {
-    const sec = newSection(newTitle.trim() || 'New Section', newKind, effectiveNewIcon)
+    // 选了 None 也存推荐图标，换到带图标的模版时使用
+    const sec = {
+      ...newSection(newTitle.trim() || 'New Section', newKind, newIcon || suggestedNewIcon),
+      ...iconPatch(shownNewIcon, sectionIcons),
+    }
     setSections((ss) => [...ss, sec])
     closeDialog()
     editSection(sec.id)
@@ -411,7 +493,7 @@ export default function ResumeEditor() {
     dialogRef.current?.close()
     setNewTitle('')
     setNewKind('list')
-    setNewIcon(null)
+    setNewIcon(undefined)
   }
 
   return (
@@ -482,9 +564,9 @@ export default function ResumeEditor() {
             onChange={setNewKind}
           />
           <IconPicker
-            value={effectiveNewIcon}
+            value={shownNewIcon}
             onChange={setNewIcon}
-            hint={newIcon === null ? '(suggested from title)' : undefined}
+            hint={newIcon === undefined && shownNewIcon !== null ? '(suggested from title)' : undefined}
           />
           <div className="modal-actions">
             <button type="button" onClick={closeDialog}>Cancel</button>

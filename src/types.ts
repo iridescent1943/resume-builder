@@ -21,6 +21,7 @@ export type NumberingStyle = 'decimal' | 'lower-alpha' | 'upper-alpha' | 'lower-
 export type PhotoShape = 'circle' | 'square'
 /** 方框照片的宽高比（宽:高），见 defaults.ts 的 PHOTO_RATIOS */
 export type PhotoRatio = '1:1' | '4:5' | '3:4' | '2:3'
+export type PhotoSide = 'left' | 'right'
 
 /** 照片上次剪裁的位置和缩放：取景中心在原图里的比例位置（0–1）和缩放倍数，再次编辑时还原 */
 export interface PhotoCrop {
@@ -56,6 +57,8 @@ export interface PhotoSettings {
   shape?: PhotoShape
   /** 方框照片的比例，没设过 = 1:1；只在模版允许调整（photoCustom）时生效 */
   ratio?: PhotoRatio
+  /** 照片在页眉的哪一边，默认右边；模版允许时生效（photoSides） */
+  side?: PhotoSide
 }
 
 // ---------- Cover Letter ----------
@@ -109,12 +112,18 @@ export interface Entry {
   bullet?: BulletStyle
 }
 
+export type ListLayout = 'inline' | 'lines'
+
 export interface ResumeSection {
   id: string
   title: string
   kind: SectionKind
   /** 图标 key，见 src/icons.ts */
   icon: string
+  /** 是否显示标题图标；不设 = 跟随模版（sectionIcons） */
+  showIcon?: boolean
+  /** Simple list 排法：inline 横排 / lines 一条一行；不设 = 跟随模版（listLayout） */
+  listLayout?: ListLayout
   visible: boolean
   /** 旧版数据：要点符号曾经按区块设置，读取时会移到每个条目上（见 moveBulletToEntries），新数据不再有这个字段 */
   bullet?: BulletStyle

@@ -8,6 +8,9 @@ import type { DocType, PhotoShape } from '../types'
 import { URL_ERROR, isValidWebsite } from '../url'
 import { usePhotoPicker } from './photo'
 
+/** 删除照片时保留形状、比例和左右位置，占位留在用户选的位置 */
+const REMOVE_PHOTO = { image: undefined, source: undefined, crop: undefined }
+
 /**
  * 头像照片：小缩略图（形状跟着当前模版）+ 上传新照片 / 删除。
  * 点缩略图 = 编辑当前照片（重新剪裁，不用重新上传）；还没照片时点缩略图也是上传
@@ -47,7 +50,7 @@ function PhotoInput({ doc, shapes, custom }: { doc: DocType; shapes: readonly Ph
             <ImagePlus size={15} />
           </button>
           {photo && (
-            <button type="button" className="icon-btn danger" title="Remove photo" aria-label="Remove photo" onClick={() => setPhoto(doc, null)}>
+            <button type="button" className="icon-btn danger" title="Remove photo" aria-label="Remove photo" onClick={() => setPhoto(doc, REMOVE_PHOTO)}>
               <Trash2 size={15} />
             </button>
           )}

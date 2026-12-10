@@ -1,7 +1,8 @@
-import type { CSSProperties } from 'react'
+import { createElement, type CSSProperties } from 'react'
 import { Globe, ImagePlus, Mail, MapPin, Phone, User } from 'lucide-react'
 import SectionEditButton from '../SectionEditButton'
-import { bulletVars, detailItems, photoHW } from '../../defaults'
+import { iconFor, showSectionIcon } from '../../icons'
+import { bulletVars, detailItems, photoHW, resolveListLayout } from '../../defaults'
 import type { PhotoSettings, Profile, ResumeData, ResumeSection } from '../../types'
 import { richText, urlText } from '../richText'
 import { linkItems } from '../../sectionLabels'
@@ -24,7 +25,7 @@ function SectionBody({ section }: { section: ResumeSection }) {
     // 一条一行按顺序排，前面一个圆点
     case 'list':
       return (
-        <ul className="re-list">
+        <ul className={`re-list${resolveListLayout(section) === 'inline' ? ' inline' : ''}`}>
           {section.items.map((it) => (
             <li key={it.id}>
               {it.label && <strong>{it.label}: </strong>}
@@ -69,7 +70,7 @@ function Entries({ section }: { section: ResumeSection }) {
     <>
       {section.entries.map((e) => (
         <div className="re-row re-dot re-entry" key={e.id} style={bulletVars(e.bullet)}>
-          <div className="re-date">{[e.start, e.end].filter(Boolean).join(' – ')}</div>
+          <div className="re-date">{[e.start, e.end].filter(Boolean).join(' - ')}</div>
           <div>
             <div className="re-entry-title">{e.title}</div>
             {e.subtitle && <div className="re-entry-sub">{e.subtitle}</div>}
@@ -159,6 +160,11 @@ export default function ElegantResume({ profile, data, photo, onEditSection, onE
         .map((s) => {
           const title = (
             <h2>
+              {showSectionIcon(s, false) && (
+                <span className="re-section-icon" aria-hidden>
+                  {createElement(iconFor(s.icon), { strokeWidth: 2 })}
+                </span>
+              )}
               {s.title}
               {onEditSection && <SectionEditButton title={s.title} onClick={() => onEditSection(s.id)} />}
             </h2>

@@ -1,0 +1,96 @@
+/* Cover letter · Banner：负 margin 让色块铺到纸张边缘（registry 里 fullBleedTop） */
+.clb {
+  --ink: #2f2f2f;
+  margin: calc(-1 * var(--margin-y)) calc(-1 * var(--margin-x)) 0;
+  color: #444;
+}
+@media print {
+  /* 打印时第一页没有上边距（@page :first） */
+  .clb {
+    margin-top: 0;
+  }
+}
+
+/* ---------- 页眉 ---------- */
+.clb-banner {
+  /* 照片高度固定，宽度随比例变，色块高度不受比例影响 */
+  --photo-h: 26mm;
+  --photo-size: calc(var(--photo-h) / var(--photo-hw, 1));
+  display: flex;
+  align-items: center;
+  gap: 8mm;
+  padding: calc(var(--margin-y) + 4mm) var(--margin-x) 7mm;
+  background: var(--accent);
+  color: #fff;
+}
+.clb-banner.photo-left {
+  flex-direction: row-reverse;
+}
+.clb-banner-text {
+  flex: 1;
+  min-width: 0;
+}
+/* 照片在左边但没上传：打印时占位隐藏，文字居中 */
+@media print {
+  .clb-banner.photo-left.photo-empty .clb-banner-text {
+    text-align: center;
+  }
+  /* 空的照片容器也去掉，不然 gap 会让文字偏离中线 */
+  .clb-banner.photo-empty .bp {
+    display: none;
+  }
+}
+.clb-banner h1 {
+  margin: 0;
+  /* 默认 11pt 下为 26pt，和其他求职信模版一致 */
+  font-size: calc(26em / 11);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.clb-tagline {
+  margin: 1.5mm 0 0;
+  font-size: 1.15em;
+  opacity: 0.9;
+}
+
+/* ---------- 联系方式 ---------- */
+.clb-contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5mm 10mm;
+  margin: 0;
+  padding: 2.8mm var(--margin-x);
+  list-style: none;
+  background: color-mix(in srgb, var(--accent) 28%, #fff);
+  color: var(--ink);
+  font-size: 0.9em;
+}
+.clb-contact.spread {
+  justify-content: space-between;
+  column-gap: 5mm;
+}
+.clb-contact li {
+  display: flex;
+  align-items: center;
+  gap: 1.8mm;
+  white-space: nowrap;
+}
+.clb-contact-icon {
+  flex: none;
+  width: 3.6mm;
+  height: 3.6mm;
+  color: var(--accent);
+  stroke-width: 2;
+}
+
+/* ---------- 正文 ---------- */
+.clb-letter {
+  margin: 14mm var(--margin-x) 0;
+}
+.clb-body {
+  color: var(--ink);
+}
+.clb-body p {
+  text-align: justify;
+}

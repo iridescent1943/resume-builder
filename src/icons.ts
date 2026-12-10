@@ -36,6 +36,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
+import type { ResumeSection } from './types'
 
 export interface IconOption {
   key: string
@@ -99,18 +100,24 @@ const BY_KEY = new Map(ICON_OPTIONS.map((o) => [o.key, o]))
 export const iconFor = (key: string | undefined): LucideIcon =>
   (BY_KEY.get(key ?? DEFAULT_ICON) ?? BY_KEY.get(DEFAULT_ICON)!).Icon
 
+export const showSectionIcon = (s: ResumeSection, templateDefault: boolean) => s.showIcon ?? templateDefault
+
 /**
- * 根据区块标题推荐图标。
+ * 根据区块标题推荐图标，跳过已被其他区块使用的（used）。
  * 取标题里最先出现的关键词："Volunteer Experience" → handheart，"Work Experience" → briefcase
  */
-export function suggestIcon(title: string): string {
+export function suggestIcon(title: string, used: readonly string[] = []): string {
   const t = title.toLowerCase()
+  const taken = new Set(used)
   let best: { key: string; pos: number } | null = null
   for (const o of ICON_OPTIONS) {
+    if (taken.has(o.key)) continue
     for (const k of o.keywords ?? []) {
       const pos = t.indexOf(k)
       if (pos !== -1 && (!best || pos < best.pos)) best = { key: o.key, pos }
     }
   }
-  return best?.key ?? DEFAULT_ICON
+  if (best) return best.key
+  if (!taken.has(DEFAULT_ICON)) return DEFAULT_ICON
+  return ICON_OPTIONS.find((o) => !taken.has(o.key))?.key ?? DEFAULT_ICON
 }

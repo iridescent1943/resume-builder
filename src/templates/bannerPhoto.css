@@ -1,0 +1,111 @@
+.bp {
+  position: relative;
+  flex: none;
+}
+.bp-photo {
+  display: block;
+  width: var(--photo-size, 26mm);
+  height: var(--photo-size, 26mm);
+  overflow: hidden;
+  border-radius: 50%;
+  box-shadow:
+    0 0 2.5mm 0.3mm rgb(255 255 255 / 0.16),
+    0 0.8mm 2.5mm rgb(0 0 0 / 0.12);
+}
+.bp-photo.square {
+  height: calc(var(--photo-size, 26mm) * var(--photo-hw, 1));
+  border-radius: 2.5mm;
+}
+.bp-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* 没上传照片时的占位，打印时隐藏（app-chrome） */
+.bp-photo.bp-ph {
+  display: grid;
+  place-items: center;
+  border: 0.4mm dashed rgb(255 255 255 / 0.7);
+  background: rgb(255 255 255 / 0.1);
+  color: rgb(255 255 255 / 0.75);
+  box-shadow: none;
+}
+.bp-ph-icon {
+  width: 55%;
+  height: 55%;
+  stroke-width: 1.5;
+}
+.bp-btn {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+.bp-btn:hover {
+  filter: brightness(0.92);
+}
+.bp-btn.bp-ph:hover {
+  background: rgb(255 255 255 / 0.2);
+  filter: none;
+}
+.bp-upload {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 8mm;
+  height: 8mm;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: background 0.15s, color 0.15s;
+}
+/* 方框的角是实的，圆标往外挪，不盖住照片 */
+.bp-photo.square + .bp-upload {
+  right: -2.5mm;
+  bottom: -2.5mm;
+}
+.bp-upload:hover,
+.bp-upload:focus-visible {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 0.4mm #fff, 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.bp-upload svg {
+  width: 4.2mm;
+  height: 4.2mm;
+  stroke-width: 2;
+}
+.bp-swap {
+  position: absolute;
+  top: -2.5mm;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 7mm;
+  height: 7mm;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transform: translateX(-50%);
+  transition: background 0.15s, color 0.15s;
+}
+.bp-swap:hover,
+.bp-swap:focus-visible {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 0.4mm #fff, 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.bp-swap svg {
+  width: 4mm;
+  height: 4mm;
+  stroke-width: 2;
+}
