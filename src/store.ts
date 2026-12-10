@@ -9,6 +9,7 @@ import {
   fontFamily,
   moveBulletToEntries,
   upgradeEntries,
+  COLOR_PRESETS,
 } from './defaults'
 import { removeLinkIcons } from './sectionLabels'
 import type {
@@ -145,7 +146,7 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'resume-builder',
-      version: 31,
+      version: 32,
       // 旧版的默认值换成新的默认值；用户自己填过的内容不动
       migrate: (persisted, version) => {
         const st = persisted as typeof initial
@@ -247,6 +248,14 @@ export const useStore = create<AppState>()(
         }
         // 版本 31：照片从 profile（两边共用）改成简历、求职信各一份
         if (version < 31) movePhotoToDocs(st)
+        // 版本 32：预设色换成低饱和的一组，还在用旧预设的按位置换成对应的新色
+        if (version < 32) {
+          const old = ['#16a34a', '#2563eb', '#334155', '#7c3aed', '#db2777', '#ea580c']
+          for (const d of [st?.resume, st?.coverLetter]) {
+            const i = d?.style ? old.indexOf(d.style.color) : -1
+            if (i !== -1) d.style.color = COLOR_PRESETS[i]
+          }
+        }
         return st
       },
     },

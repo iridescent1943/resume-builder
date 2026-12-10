@@ -34,8 +34,8 @@ export type FontLabel = (typeof FONT_OPTIONS)[number]['label']
 /** 按字体名称取 CSS font-family，不依赖列表顺序（名称写错会在编译时报错） */
 export const fontFamily = (label: FontLabel): string => FONT_OPTIONS.find((f) => f.label === label)!.value
 
-// 第一个是默认颜色：和界面里选中状态一样的绿色
-export const COLOR_PRESETS = ['#16a34a', '#2563eb', '#334155', '#7c3aed', '#db2777', '#ea580c']
+// 第一个是默认颜色
+export const COLOR_PRESETS = ['#4f9468', '#5f7fc4', '#5b6676', '#8569b8', '#bd6690', '#c57a4a']
 
 /**
  * 必填的个人信息：默认留空，输入框里显示占位文字；
